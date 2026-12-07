@@ -957,10 +957,9 @@
   alias: Strommesser II Reset-Knopf
   description: Setzt sensor.1_stock_strommesser_ii_verbrauch_seit_reset zurueck, wenn
     input_button.strommesser_ii_zaehler_reset gedrueckt wird - fuer den Start einer
-    neuen Messung am Zigbee-Messstecker Strommesser II. Gegenstueck zu automation.strommesser_reset_knopf
-    (Shelly). Der Geraetezaehler sensor.strommesser_ii_summe_verbraucht selbst bleibt
-    unberuehrt. not_from unavailable/unknown verhindert, dass ein HA-Neustart (Button-Zustand
-    wird wiederhergestellt) als Knopfdruck zaehlt. Angelegt 21.09.2026.
+    neuen Messung am Zigbee-Messstecker Strommesser II. Der Geraetezaehler sensor.strommesser_ii_summe_verbraucht
+    selbst bleibt unberuehrt. not_from unavailable/unknown verhindert, dass ein HA-Neustart
+    (Button-Zustand wird wiederhergestellt) als Knopfdruck zaehlt. Angelegt 21.09.2026.
   triggers:
   - entity_id: input_button.strommesser_ii_zaehler_reset
     not_from:
@@ -976,18 +975,19 @@
   alias: 'Waechter: GrowZelt Entfeuchtung'
   description: 'AB 15.10.2026 WACHSTUMSPHASE: Stufe 2 meldet ueber 58 % (5 min) -
     das ist die Obergrenze, Entwarnung unter 57 % (5 min). Regelband der Entfeuchter-Automatik
-    53-57 % (ein >56, aus <54). Vom 09. bis 15.10. deaktiviert (Trocknung beendet).
-    VORHER beim Trocknen: bis 08.10. Stufe 2 ab 59 %, Entwarnung unter 58 %, Grenze
-    60 %. AUFBAU: Zwei Stufen, beide mit Push auf notify.mobile_app_smartphone (Standardkanal,
-    soll klingeln) plus persistenter Meldung. STUFE 1 - Entfeuchter gestoert: binary_sensor.growzelt_entfeuchter_gestort
-    seit 10 Min. an. Der Sensor ist an, wenn die Tuya-Entitaet fehlt oder unavailable/unknown
-    ist (30.09./01.10.2026: 13,6 h aus der Cloud verschwunden), wenn der Stecker Strommesser
-    II aus oder nicht erreichbar ist, oder wenn Tuya AN meldet, der Stecker aber unter
-    20 W misst (Wassertank voll, Geraet im Standby, eigener Sollwert greift). Laufend
-    ~130-147 W, Standby 0-7 W. Die 10 Min. filtern die kurzen Tuya-Aussetzer. STUFE
-    2 - Zelt zu feucht: sensor.humidity seit 5 Min. ueber 58 %, unabhaengig von der
-    Ursache. Entwarnung jeweils automatisch. 30-Min-Check als Sicherheitsnetz fuer
-    verpasste Wechsel. Angelegt 01.10.2026.'
+    seit 15.10.2026 abends: ein ueber 57 %, aus unter 52 %. Vom 09. bis 15.10. deaktiviert
+    (Trocknung beendet). VORHER beim Trocknen: bis 08.10. Stufe 2 ab 59 %, Entwarnung
+    unter 58 %, Grenze 60 %. AUFBAU: Zwei Stufen, beide mit Push auf notify.mobile_app_smartphone
+    (Standardkanal, soll klingeln) plus persistenter Meldung. STUFE 1 - Entfeuchter
+    gestoert: binary_sensor.growzelt_entfeuchter_gestort seit 10 Min. an. Der Sensor
+    ist an, wenn die Tuya-Entitaet fehlt oder unavailable/unknown ist (30.09./01.10.2026:
+    13,6 h aus der Cloud verschwunden), wenn der Stecker Strommesser II aus oder nicht
+    erreichbar ist, oder wenn Tuya AN meldet, der Stecker aber unter 20 W misst (Wassertank
+    voll, Geraet im Standby, eigener Sollwert greift). Laufend ~130-147 W, Standby
+    0-7 W. Die 10 Min. filtern die kurzen Tuya-Aussetzer. STUFE 2 - Zelt zu feucht:
+    sensor.humidity seit 5 Min. ueber 58 %, unabhaengig von der Ursache. Entwarnung
+    jeweils automatisch. 30-Min-Check als Sicherheitsnetz fuer verpasste Wechsel.
+    Angelegt 01.10.2026.'
   triggers:
   - entity_id: binary_sensor.growzelt_entfeuchter_gestort
     for:
@@ -1070,7 +1070,7 @@
 
 
           Zeltfeuchte aktuell {{ states(''sensor.humidity'') }} %. Erste Pruefung:
-          Wassertank, dann Smart-Life-App.'
+          Wassertank, dann Tuya-Smart-App.'
         notification_id: waechter_entfeuchter
         title: 'GrowZelt: Entfeuchter laeuft nicht'
     - action: notify.mobile_app_smartphone
@@ -1174,14 +1174,14 @@
     an, wenn sensor.ampere_storagepro_grid_power 10 Min. lang keinen Wert hat (unavailable/unknown
     oder Entitaet fehlt; delay_on 10 Min. im Helfer). Anlass: 06.11.2026 17:25-17:38
     nach dem Core-Update auf 2026.11.0 ImportError in custom_components/ampere_modbus/sensor.py
-    (EntityCategory), lokal gepatcht (Import aus homeassistant.const). Der Patch geht
-    bei HACS-Update/Redownload verloren - dann meldet dieser Waechter. Ohne Dachwerte
-    sind Speicher-3-Logik (Netzbezug/Ueberschuss) und alle Energie-Integrale blind;
-    seit 06.11. liefern die Dach-Helfer dann unavailable statt 0. Der 30-Min-Check
-    ist das Sicherheitsnetz fuer einen verpassten Zustandswechsel. Push auf notify.mobile_app_smartphone
-    im Standardkanal (soll klingeln), tag=waechter_dach_integration, alert_once=true;
-    Entwarnung raeumt Push und persistente Meldung weg. Steht in der Kernueberwachung
-    (binary_sensor.kernautomation_deaktiviert + kern-Variable). Angelegt 06.11.2026.'
+    (EntityCategory), zunaechst lokal gepatcht, am 14.11.2026 mit ampere_modbus v0.4.0
+    offiziell behoben (Patch hinfaellig). Ohne Dachwerte sind Speicher-3-Logik (Netzbezug/Ueberschuss)
+    und alle Energie-Integrale blind; seit 06.11. liefern die Dach-Helfer dann unavailable
+    statt 0. Der 30-Min-Check ist das Sicherheitsnetz fuer einen verpassten Zustandswechsel.
+    Push auf notify.mobile_app_smartphone im Standardkanal (soll klingeln), tag=waechter_dach_integration,
+    alert_once=true; Entwarnung raeumt Push und persistente Meldung weg. Steht in
+    der Kernueberwachung (binary_sensor.kernautomation_deaktiviert + kern-Variable).
+    Angelegt 06.11.2026.'
   triggers:
   - entity_id: binary_sensor.dach_integration_ausgefallen
     id: problem_erkannt
@@ -1227,9 +1227,8 @@
 
 
             Speicher-3-Logik und Energiezaehler sind blind. Erste Pruefung: Einstellungen
-            - Geraete & Dienste - Ampere.StoragePro (Log). Nach HACS-Update/Redownload:
-            Patch in custom_components/ampere_modbus/sensor.py pruefen (EntityCategory
-            aus homeassistant.const importieren).'
+            - Geraete & Dienste - Ampere.StoragePro (Log). Nach einem Core- oder HACS-Update:
+            Kompatibilitaet von ampere_modbus pruefen.'
           notification_id: waechter_dach_integration
           title: Dach-Integration ausgefallen
       - action: notify.mobile_app_smartphone
@@ -1240,7 +1239,7 @@
           message: '{% set s = states.sensor.ampere_storagepro_grid_power %}{% if
             s is none %}Grid Power fehlt - ampere_modbus pruefen.{% else %}Grid Power
             seit {{ ((now() - s.last_changed).total_seconds() / 60) | round(0) | int
-            }} Min. {{ s.state }} - ampere_modbus pruefen (Patch sensor.py?).{% endif
-            %}'
+            }} Min. {{ s.state }} - ampere_modbus pruefen (Core-/HACS-Update?).{%
+            endif %}'
           title: Dach-Integration ausgefallen
   mode: single
