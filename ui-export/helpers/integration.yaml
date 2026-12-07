@@ -1,0 +1,28 @@
+# Automatisch exportiert aus dem UI-Speicher von Home Assistant (.storage).
+# Nur zur Ansicht/Referenz – nicht direkt ladbar. Angelegt werden diese
+# Inhalte in HA über die Oberfläche.
+integration:
+  - name: Hausverbrauch Energie Negativ
+    method: left
+    round: 2.0
+    source: sensor.hausverbrauch_negativ
+    unit_prefix: k
+    unit_time: h
+  - name: Hausverbrauch Energie Positiv
+    method: left
+    round: 2.0
+    source: sensor.hausverbrauch_positiv
+    unit_prefix: k
+    unit_time: h
+  - name: Netzbezug Gesamt
+    method: left
+    round: 2.0
+    source: sensor.aktueller_netzbezug
+    unit_prefix: k
+    unit_time: h
+  - name: Netzeinspeisung Gesamt
+    method: left
+    round: 2.0
+    source: sensor.aktueller_pv_ueberschuss
+    unit_prefix: k
+    unit_time: h

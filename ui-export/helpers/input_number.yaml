@@ -1,0 +1,59 @@
+# Automatisch exportiert aus dem UI-Speicher von Home Assistant (.storage).
+# Nur zur Ansicht/Referenz – nicht direkt ladbar. Angelegt werden diese
+# Inhalte in HA über die Oberfläche.
+input_number:
+  - id: grow_verbrauch_vormonat_manuell
+    name: Grow Verbrauch Vormonat manuell
+    icon: "mdi:calendar-arrow-left"
+    initial: 163.24
+    max: 10000.0
+    min: 0.0
+    mode: box
+    step: 0.01
+    unit_of_measurement: kWh
+  - id: netzbezug_verbrauch_gestern
+    name: Netzbezug Verbrauch Gestern
+    icon: "mdi:transmission-tower-import"
+    min: 0.0
+    max: 1000.0
+    step: 0.01
+    unit_of_measurement: kWh
+    mode: box
+  - id: netzeinspeisung_verbrauch_gestern
+    name: Netzeinspeisung Verbrauch Gestern
+    icon: "mdi:transmission-tower-export"
+    min: 0.0
+    max: 1000.0
+    step: 0.01
+    unit_of_measurement: kWh
+    mode: box
+  - id: strompreis
+    name: Strompreis
+    icon: "mdi:currency-eur"
+    initial: 0.38
+    max: 2.0
+    min: 0.0
+    mode: box
+    step: 0.001
+    unit_of_measurement: "€/kWh"
+  - id: warmwasser_verbrauch_gestern
+    name: Warmwasser Verbrauch Gestern
+    min: 0.0
+    max: 50.0
+    step: 0.01
+    unit_of_measurement: kWh
+    mode: box
+  - id: warmwasser_verbrauch_vor_3_tagen
+    name: Warmwasser Verbrauch Vor 3 Tagen
+    min: 0.0
+    max: 50.0
+    step: 0.01
+    unit_of_measurement: kWh
+    mode: box
+  - id: warmwasser_verbrauch_vorgestern
+    name: Warmwasser Verbrauch Vorgestern
+    min: 0.0
+    max: 50.0
+    step: 0.01
+    unit_of_measurement: kWh
+    mode: box

@@ -1,0 +1,301 @@
+# Automatisch exportiert aus dem UI-Speicher von Home Assistant (.storage).
+# Nur zur Ansicht/Referenz – nicht direkt ladbar. Angelegt werden diese
+# Inhalte in HA über die Oberfläche.
+# Dashboard: Grow & Co (url_path: dashboard-grow)
+title: GrowZelt
+views:
+  - title: Übersicht
+    path: uebersicht
+    icon: "mdi:sprout"
+    type: sections
+    max_columns: 2
+    sections:
+      - cards:
+          - type: horizontal-stack
+            cards:
+              - entity: sensor.temperature
+                max: 35
+                min: 15
+                name: Temperatur
+                needle: true
+                segments:
+                  - color: "#2196f3"
+                    from: 15
+                    label: zu kalt
+                  - color: "#ffc107"
+                    from: 18
+                  - color: "#4caf50"
+                    from: 20
+                    label: ok
+                  - color: "#ffc107"
+                    from: 27
+                  - color: "#f44336"
+                    from: 29
+                    label: zu warm
+                type: gauge
+              - entity: sensor.humidity
+                max: 90
+                min: 30
+                name: Luftfeuchte
+                needle: true
+                segments:
+                  - color: "#ffc107"
+                    from: 30
+                    label: trocken
+                  - color: "#4caf50"
+                    from: 45
+                    label: ok
+                  - color: "#ffc107"
+                    from: 55
+                    label: Regelband
+                  - color: "#f44336"
+                    from: 58
+                    label: zu feucht
+                type: gauge
+              - entity: sensor.vpd
+                max: 2.2
+                min: 0.2
+                name: VPD (Dampfdruck)
+                needle: true
+                segments:
+                  - color: "#f44336"
+                    from: 0.2
+                    label: zu feucht
+                  - color: "#ffc107"
+                    from: 0.8
+                  - color: "#4caf50"
+                    from: 1
+                    label: Blüte ok
+                  - color: "#ffc107"
+                    from: 1.5
+                  - color: "#f44336"
+                    from: 1.7
+                    label: zu trocken
+                type: gauge
+          - type: tile
+            entity: sensor.box_leistung
+          - entities:
+              - color: cyan
+                entity: sensor.strommesser_ii_leistung
+                name: Entfeuchter
+              - color: amber
+                entity: sensor.anzuchtlampe_leistung
+                name: Anzuchtlampe (Schrank)
+              - color: green
+                entity: sensor.growzelt_rest_leistung
+                name: "Rest Zelt (LED, Abluft)"
+            title: "Grow gesamt – Zelt + Schrank (W)"
+            type: distribution
+          - type: horizontal-stack
+            cards:
+              - type: tile
+                entity: sensor.1_stock_box_growbox_verbrauch_taeglich
+                name: Zelt heute
+                icon: "mdi:lightning-bolt"
+                vertical: false
+                features_position: bottom
+              - type: tile
+                entity: sensor.1_stock_box_growzelt_gesamt_seit_messbeginn
+                name: Zelt gesamt
+                icon: "mdi:sigma"
+          - type: heading
+            heading: "🧾 Monatsrechnung (Zelt + Schrank)"
+            heading_style: title
+          - type: horizontal-stack
+            cards:
+              - type: tile
+                entity: sensor.grow_kosten_dieser_monat
+                name: Kosten dieser Monat/2
+                icon: "mdi:currency-eur"
+              - type: tile
+                entity: sensor.grow_kosten_letzter_monat
+                name: Kosten letzter Monat/2
+                icon: "mdi:currency-eur"
+          - heading: "💡 Anzuchtlampe (Schrank)"
+            heading_style: title
+            type: heading
+          - type: horizontal-stack
+            cards:
+              - type: tile
+                entity: switch.anzuchtlampe
+                name: An/Aus
+                icon: "mdi:lightbulb-on"
+                tap_action:
+                  action: toggle
+                icon_tap_action:
+                  action: toggle
+              - type: tile
+                entity: sensor.anzuchtlampe_leistung
+                name: Leistung
+          - type: horizontal-stack
+            cards:
+              - type: tile
+                entity: input_datetime.anzuchtlampe_an
+                name: An um
+              - type: tile
+                entity: input_datetime.anzuchtlampe_aus
+                name: Aus um
+              - type: tile
+                entity: automation.growzelt_anzuchtlampe_zeitplan
+                name: Automatik
+                icon: "mdi:robot"
+                tap_action:
+                  action: toggle
+                icon_tap_action:
+                  action: toggle
+          - type: history-graph
+            title: "Temperatur & Luftfeuchtigkeit"
+            hours_to_show: 24
+            entities:
+              - entity: sensor.temperature
+                name: Temperatur (°C)
+              - entity: sensor.humidity
+                name: Zelt-Luftfeuchte (%)
+              - entity: humidifier.smart_dehumidifier
+                name: Entfeuchter An/Aus
+              - entity: binary_sensor.growzelt_licht_an
+                name: Licht
+          - type: heading
+            heading: "⚡ Strom & Netzbezug"
+            heading_style: title
+          - type: statistics-graph
+            title: "Je Stunde: GrowBox-Verbrauch vs. Netzkauf"
+            chart_type: bar
+            period: hour
+            days_to_show: 1
+            stat_types:
+              - change
+            entities:
+              - entity: sensor.1_stock_box_growbox_verbrauch_taeglich
+                name: "GrowBox verbraucht (kWh) · Reset 00:00"
+                color: blue
+              - entity: sensor.netzbezug_verbrauch_taeglich
+                name: "aus dem Netz gekauft (kWh) · Reset 10:00"
+                color: red
+      - cards:
+          - entity: humidifier.smart_dehumidifier
+            icon: "mdi:air-humidifier"
+            icon_tap_action:
+              action: none
+            name: Brandson Luftentfeuchter
+            tap_action:
+              action: none
+            type: tile
+          - type: horizontal-stack
+            cards:
+              - type: tile
+                entity: sensor.strommesser_ii_leistung
+                name: Leistung
+              - type: tile
+                entity: input_button.strommesser_ii_zaehler_reset
+                name: kWh Reset
+                icon: "mdi:restart"
+                tap_action:
+                  action: perform-action
+                  perform_action: input_button.press
+                  target:
+                    entity_id: input_button.strommesser_ii_zaehler_reset
+                  confirmation:
+                    text: "kWh-Zaehler Entfeuchter auf 0 setzen?"
+                icon_tap_action:
+                  action: perform-action
+                  perform_action: input_button.press
+                  target:
+                    entity_id: input_button.strommesser_ii_zaehler_reset
+                  confirmation:
+                    text: "kWh-Zaehler Entfeuchter auf 0 setzen?"
+              - type: tile
+                entity: sensor.1_stock_strommesser_ii_verbrauch_seit_reset
+                name: kWh seit Reset
+            title: Entfeuchter
+          - cards:
+              - entity: sensor.1_stock_smart_dehumidifier_entfeuchter_starts_heute
+                icon: "mdi:counter"
+                name: Starts heute
+                type: tile
+              - entity: sensor.1_stock_smart_dehumidifier_entfeuchter_laufzeit_heute
+                icon: "mdi:timer-outline"
+                name: Laufzeit heute
+                type: tile
+            type: horizontal-stack
+          - type: entities
+            title: Entfeuchter-Control
+            show_header_toggle: false
+            entities:
+              - entity: humidifier.smart_dehumidifier
+                name: Entfeuchter An/Aus
+                icon: "mdi:power"
+              - entity: automation.growzelt_entfeuchter_automatik_mars_hydro_sensor
+                name: "%-Automatik (Mars Sensor)"
+                icon: "mdi:robot"
+              - entity: sensor.smart_dehumidifier_luftfeuchtigkeit
+                name: Feuchte am Entfeuchter
+                icon: "mdi:water-percent"
+          - type: history-graph
+            title: VPD (Dampfdruckdefizit)
+            hours_to_show: 24
+            entities:
+              - entity: sensor.vpd
+                name: VPD (kPa)
+          - type: history-graph
+            entities:
+              - entity: sensor.box_leistung
+                name: GrowBox (W)
+                color: blue
+            title: Grow Leistung (24 h)
+            hours_to_show: 24
+          - type: statistics-graph
+            title: "Letzte Woche je Tag: GrowBox-Verbrauch vs. Netzkauf"
+            chart_type: bar
+            period: day
+            days_to_show: 7
+            stat_types:
+              - change
+            entities:
+              - entity: sensor.box_summe_verbraucht
+                name: GrowBox verbraucht (kWh)
+                color: blue
+              - entity: sensor.netzbezug_gesamt
+                name: aus dem Netz gekauft (kWh)
+                color: red
+      - type: grid
+        cards: []
+    header:
+      card:
+        type: markdown
+        text_only: true
+        content: |-
+
+          GROWCONTROL ✨
+    badges:
+      - entity: binary_sensor.growzelt_entfeuchter_gestort
+        name: Entfeuchter
+        show_icon: true
+        show_name: true
+        show_state: true
+        type: entity
+      - entity: binary_sensor.growzelt_feuchtesensor_eingefroren
+        name: Mars-Sensor
+        show_icon: true
+        show_name: true
+        show_state: true
+        type: entity
+      - entity: binary_sensor.kernautomation_deaktiviert
+        icon: "mdi:shield-check"
+        name: Überwachung
+        show_icon: true
+        show_name: true
+        show_state: true
+        type: entity
+      - color: red
+        entity: sensor.humidity
+        icon: "mdi:water-alert"
+        name: Zelt über 58 %
+        show_icon: true
+        show_name: true
+        show_state: true
+        type: entity
+        visibility:
+          - above: 58
+            condition: numeric_state
+            entity: sensor.humidity

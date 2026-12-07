@@ -1,0 +1,10 @@
+# Automatisch exportiert aus dem UI-Speicher von Home Assistant (.storage).
+# Nur zur Ansicht/Referenz – nicht direkt ladbar. Angelegt werden diese
+# Inhalte in HA über die Oberfläche.
+input_boolean:
+  - id: warmwasser_boost
+    name: Warmwasser Boost
+    icon: "mdi:lightning-bolt-circle"
+  - id: zwangsladung_speicher_3
+    name: Zwangsladung Speicher 3
+    icon: "mdi:flash"

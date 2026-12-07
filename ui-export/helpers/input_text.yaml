@@ -1,0 +1,15 @@
+# Automatisch exportiert aus dem UI-Speicher von Home Assistant (.storage).
+# Nur zur Ansicht/Referenz – nicht direkt ladbar. Angelegt werden diese
+# Inhalte in HA über die Oberfläche.
+input_text:
+  - id: strommesser_ii_testobjekt
+    name: Strommesser II Testobjekt
+    icon: "mdi:tag-text-outline"
+    max: 100
+    mode: text
+    min: 0
+  - id: strommesser_testobjekt
+    name: Strommesser Testobjekt
+    min: 0
+    max: 50
+    mode: text

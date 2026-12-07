@@ -1,0 +1,204 @@
+# Automatisch exportiert aus dem UI-Speicher von Home Assistant (.storage).
+# Nur zur Ansicht/Referenz – nicht direkt ladbar. Angelegt werden diese
+# Inhalte in HA über die Oberfläche.
+template:
+  - name: Aktueller Netzbezug
+    additional_options:
+      availability: "{{ has_value('sensor.ampere_storagepro_grid_power') }}"
+    device_class: power
+    state: |-
+      {% set grid = states('sensor.ampere_storagepro_grid_power') | float(0) %}
+      {% if grid > 0 %}
+        {{ grid | round(0) }}
+      {% else %}
+        0
+      {% endif %}
+    state_class: measurement
+    template_type: sensor
+    unit_of_measurement: W
+  - name: Aktueller PV Ueberschuss
+    additional_options:
+      availability: "{{ has_value('sensor.ampere_storagepro_grid_power') }}"
+    device_class: power
+    state: |-
+      {% set grid = states('sensor.ampere_storagepro_grid_power') | float(0) %}
+      {% if grid < 0 %}
+        {{ (grid * -1) | round(0) }}
+      {% else %}
+        0
+      {% endif %}
+    state_class: measurement
+    template_type: sensor
+    unit_of_measurement: W
+  - name: Autarkiegrad
+    additional_options:
+      availability: "{{ has_value('sensor.netzbezug_seit_mitternacht') and has_value('sensor.hausverbrauch_seit_mitternacht') and (states('sensor.hausverbrauch_seit_mitternacht') | float(0)) > 0.2 }}"
+    state: "{% set bezug = states('sensor.netzbezug_seit_mitternacht') | float(0) %}{% set haus = states('sensor.hausverbrauch_seit_mitternacht') | float(0) %}{% if haus > 0.05 %}{{ ((1 - (bezug / haus)) * 100) | round(1) }}{% else %}0{% endif %}"
+    state_class: measurement
+    template_type: sensor
+    unit_of_measurement: "%"
+  - name: Batterieleistung Turm und Speicher3 Gesamt
+    device_class: power
+    state: "{{ (states('sensor.turm_speicher_leistung') | float(0) + states('sensor.1_stock_shellyplugsg3_speicher3_leistung') | float(0)) | round(0) }}"
+    state_class: measurement
+    template_type: sensor
+    unit_of_measurement: W
+  - name: Dach-Integration ausgefallen
+    additional_options:
+      delay_on:
+        hours: 0
+        minutes: 10
+        seconds: 0
+    device_class: problem
+    state: "{{ not has_value('sensor.ampere_storagepro_grid_power') }}"
+    template_type: binary_sensor
+  - name: Dachanlage PV Leistung
+    additional_options:
+      availability: "{{ has_value('sensor.ampere_storagepro_pv1_power') and has_value('sensor.ampere_storagepro_pv2_power') }}"
+    device_class: power
+    state: |-
+      {{ (states('sensor.ampere_storagepro_pv1_power') | float(0)
+        + states('sensor.ampere_storagepro_pv2_power') | float(0)) | round(0) }}
+    state_class: measurement
+    template_type: sensor
+    unit_of_measurement: W
+  - name: Eigenverbrauchsquote
+    additional_options:
+      availability: "{{ has_value('sensor.ampere_storagepro_daily_pv_generation') and has_value('sensor.netzeinspeisung_seit_mitternacht') and (states('sensor.ampere_storagepro_daily_pv_generation') | float(0)) > 0.2 and now().hour != 0 }}"
+    state: "{% set dach = states('sensor.ampere_storagepro_daily_pv_generation') | float(0) %}{% set turm = (states('sensor.turm_today_s_energy') | float(0)) / 1000 %}{% set pv = dach + turm %}{% set ein = states('sensor.netzeinspeisung_seit_mitternacht') | float(0) %}{% if pv > 0.05 %}{{ (((pv - ein) / pv) * 100) | round(1) }}{% else %}0{% endif %}"
+    state_class: measurement
+    template_type: sensor
+    unit_of_measurement: "%"
+  - name: Grow Kosten dieser Monat
+    additional_options:
+      availability: "{{ has_value('sensor.grow_verbrauch_dieser_monat') and has_value('input_number.strompreis') }}"
+    device_class: monetary
+    state: "{{ (states('sensor.grow_verbrauch_dieser_monat') | float(0) * states('input_number.strompreis') | float(0)) | round(2) }}"
+    template_type: sensor
+    unit_of_measurement: "€"
+  - name: Grow Kosten letzter Monat
+    additional_options:
+      availability: "{{ has_value('sensor.grow_verbrauch_letzter_monat') and has_value('input_number.strompreis') }}"
+    device_class: monetary
+    state: "{{ (states('sensor.grow_verbrauch_letzter_monat') | float(0) * states('input_number.strompreis') | float(0)) | round(2) }}"
+    template_type: sensor
+    unit_of_measurement: "€"
+  - name: Grow Verbrauch dieser Monat
+    additional_options:
+      availability: "{{ has_value('sensor.1_stock_box_growzelt_verbrauch_monatlich') and has_value('sensor.1_stock_anzuchtlampe_verbrauch_monatlich') }}"
+    device_class: energy
+    state: "{{ (states('sensor.1_stock_box_growzelt_verbrauch_monatlich') | float(0) + states('sensor.1_stock_anzuchtlampe_verbrauch_monatlich') | float(0)) | round(2) }}"
+    state_class: total
+    template_type: sensor
+    unit_of_measurement: kWh
+  - name: Grow Verbrauch letzter Monat
+    additional_options: {}
+    device_class: energy
+    state: "{% set lp = state_attr('sensor.1_stock_box_growzelt_verbrauch_monatlich', 'last_period') | float(0) + state_attr('sensor.1_stock_anzuchtlampe_verbrauch_monatlich', 'last_period') | float(0) %}{{ (lp if lp > 0 else states('input_number.grow_verbrauch_vormonat_manuell') | float(0)) | round(2) }}"
+    template_type: sensor
+    unit_of_measurement: kWh
+  - name: GrowZelt Entfeuchter gestört
+    device_class: problem
+    state: "{% set h = states.humidifier.smart_dehumidifier %}{% if h is none or h.state in ['unavailable','unknown'] %}true{% elif not is_state('switch.strommesser_ii','on') %}true{% elif not has_value('sensor.strommesser_ii_leistung') %}true{% elif h.state == 'on' %}{{ states('sensor.strommesser_ii_leistung') | float(0) < 20 }}{% else %}false{% endif %}"
+    template_type: binary_sensor
+  - name: GrowZelt Feuchtesensor eingefroren
+    device_class: problem
+    state: "{% set s = states.sensor.humidity %}{% if s is none %}true{% else %}{% set alter = now() - s.last_changed %}{{ (s.state in ['unknown','unavailable'] and alter > timedelta(minutes=10)) or (alter > timedelta(minutes=30)) }}{% endif %}"
+    template_type: binary_sensor
+  - name: GrowZelt Licht an
+    additional_options:
+      availability: "{{ has_value('sensor.growzelt_rest_leistung') }}"
+      delay_off:
+        hours: 0
+        minutes: 2
+        seconds: 0
+      delay_on:
+        hours: 0
+        minutes: 2
+        seconds: 0
+    device_class: light
+    state: "{{ states('sensor.growzelt_rest_leistung') | float(0) > 120 }}"
+    template_type: binary_sensor
+  - name: GrowZelt Rest Leistung
+    additional_options:
+      availability: "{{ has_value('sensor.box_leistung') and has_value('sensor.strommesser_ii_leistung') }}"
+    device_class: power
+    state: "{{ [0, states('sensor.box_leistung')|float(0) - states('sensor.strommesser_ii_leistung')|float(0)] | max | round(0) }}"
+    state_class: measurement
+    template_type: sensor
+    unit_of_measurement: W
+  - name: Hausverbrauch Gesamt
+    additional_options:
+      availability: "{{ has_value('sensor.dachanlage_pv_leistung') and has_value('sensor.ampere_storagepro_battery_power') and has_value('sensor.ampere_storagepro_grid_power') and has_value('sensor.turm_speicher_leistung') }}"
+    device_class: power
+    state: |-
+      {{ (states('sensor.dachanlage_pv_leistung') | float(0)
+        + states('sensor.ampere_storagepro_battery_power') | float(0)
+        + states('sensor.ampere_storagepro_grid_power') | float(0)
+        - states('sensor.1_stock_shellyplugsg3_speicher3_leistung') | float(0)
+        - states('sensor.turm_speicher_leistung') | float(0)) | round(0) }}
+    state_class: measurement
+    template_type: sensor
+    unit_of_measurement: W
+  - name: Hausverbrauch Negativ
+    additional_options:
+      availability: "{{ has_value('sensor.hausverbrauch_gesamt') }}"
+    device_class: power
+    state: "{{ max(0, -1 * (states('sensor.hausverbrauch_gesamt') | float(0))) | round(0) }}"
+    state_class: measurement
+    template_type: sensor
+    unit_of_measurement: W
+  - name: Hausverbrauch Positiv
+    additional_options:
+      availability: "{{ has_value('sensor.hausverbrauch_gesamt') }}"
+    device_class: power
+    state: "{{ max(0, states('sensor.hausverbrauch_gesamt') | float(0)) | round(0) }}"
+    state_class: measurement
+    template_type: sensor
+    unit_of_measurement: W
+  - name: Hausverbrauch Seit Mitternacht
+    device_class: energy
+    state: "{{ ((states('sensor.hausverbrauch_positiv_seit_mitternacht') | float(0)) - (states('sensor.hausverbrauch_negativ_seit_mitternacht') | float(0))) | round(2) }}"
+    template_type: sensor
+    unit_of_measurement: kWh
+  - name: Kernautomation deaktiviert
+    device_class: problem
+    state: "{{ ['automation.solar_ueberschussladung_speicher_3','automation.solar_ueberschuss_warmwasser_keller','automation.turm_eigenverbrauch_sicherheitsnetz','automation.waechter_einspeisung_nacht_drift','automation.growzelt_entfeuchter_automatik_mars_hydro_sensor','automation.waechter_growzelt_feuchtesensor_eingefroren','automation.waechter_growzelt_entfeuchtung','automation.waechter_dach_integration_ausgefallen'] | reject('is_state','on') | list | count > 0 }}"
+    template_type: binary_sensor
+  - name: Netzbezug Gestern
+    device_class: energy
+    state: "{{ states('input_number.netzbezug_verbrauch_gestern') | float(0) }}"
+    template_type: sensor
+    unit_of_measurement: kWh
+  - name: Netzeinspeisung Gestern
+    device_class: energy
+    state: "{{ states('input_number.netzeinspeisung_verbrauch_gestern') | float(0) }}"
+    template_type: sensor
+    unit_of_measurement: kWh
+  - name: Speicher 3 Einspeiseleistung
+    device_class: power
+    state: "{{ max(0, -1 * (states('sensor.1_stock_shellyplugsg3_speicher3_leistung') | float(0))) | round(1) }}"
+    state_class: measurement
+    template_type: sensor
+    unit_of_measurement: W
+  - name: Turm Einspeiseleistung
+    device_class: power
+    state: "{{ max(0, -1 * (states('sensor.turm_speicher_leistung') | float(0))) | round(1) }}"
+    state_class: measurement
+    template_type: sensor
+    unit_of_measurement: W
+  - name: Warmwasser Gestern
+    device_class: energy
+    state: "{{ states('input_number.warmwasser_verbrauch_gestern') | float(0) }}"
+    template_type: sensor
+    unit_of_measurement: kWh
+  - name: Warmwasser Vor 3 Tagen
+    device_class: energy
+    state: "{{ states('input_number.warmwasser_verbrauch_vor_3_tagen') | float(0) }}"
+    template_type: sensor
+    unit_of_measurement: kWh
+  - name: Warmwasser Vorgestern
+    device_class: energy
+    state: "{{ states('input_number.warmwasser_verbrauch_vorgestern') | float(0) }}"
+    template_type: sensor
+    unit_of_measurement: kWh

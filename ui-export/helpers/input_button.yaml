@@ -1,0 +1,7 @@
+# Automatisch exportiert aus dem UI-Speicher von Home Assistant (.storage).
+# Nur zur Ansicht/Referenz – nicht direkt ladbar. Angelegt werden diese
+# Inhalte in HA über die Oberfläche.
+input_button:
+  - id: strommesser_ii_zaehler_reset
+    name: Strommesser II Zaehler Reset
+    icon: "mdi:restart"

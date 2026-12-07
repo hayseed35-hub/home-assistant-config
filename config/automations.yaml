@@ -1,0 +1,1246 @@
+- id: '1787949417797'
+  alias: 'Solar: Ueberschussladung Speicher 3'
+  description: 'Vollautomatische Tag-Ueberschussladung & Nacht-Einspeisung fuer Speicher
+    3. Seit 06.09.2026 hat der periodische 10-Min-Check einen Nachlade-Zweig: Er schaltet
+    im Ladefenster (11:30-19:00) bei vorhandenem PV-Ueberschuss nach, falls der Flanken-Trigger
+    einschalten_solar bereits vor 11:30 ausgeloest hat und der Ueberschuss danach
+    nie unter 300 W faellt - sonst bleibt der Speicher an wolkenlosen Tagen ungeladen.
+    EBENFALLS 06.09.2026: Der Tiefentladeschutz (8 %) wurde vollstaendig entfernt
+    - Trigger ''ausschalten_leer_nacht'', die SoC-Bedingung am 19-Uhr-Start und die
+    beiden SoC-8-Zweige im 10-Min-Check. Begruendung: Das Geraet begrenzt selbst bei
+    8-9 % SoC (belegt am Turm, dessen Stecker permanent an ist und der trotzdem nie
+    unter 9 % faellt); der HA-Schutz hat nie eine Tiefentladung verhindert, aber auf
+    den nachts wiederkehrenden 0-%-Fehlwert der Hoymiles-Cloud hin faelschlich abgeschaltet
+    - zuletzt 06.09.2026 um 00:04 Uhr bei real ca. 37 % SoC, Rueckholung durch den
+    10-Min-Check erst um 00:10. Der Wiederanschalt-Zweig im 10-Min-Check bleibt erhalten,
+    jetzt ohne SoC-Bedingung, als reine Selbstheilung falls der Stecker nachts faelschlich
+    aus ist. AM 22.09.2026: Volltag-Schwelle von 97/98 % auf 99/100 % angehoben (Abschaltung
+    ueber 99 %, Einschalten unter 100 %) - Nutzerentscheidung: der Akku soll voll
+    werden (u.a. damit das BMS seine Prozentanzeige an einer Vollladung nachstellen
+    kann; Zellchemie dafuer nicht gegengeprueft). Die 97-%-Grenze war nirgends begruendet.
+    Vorher: above 97 / below 98. AM 02.10.2026: Volltag-Abschaltung des Steckers entfernt
+    (Trigger-Zweig ausschalten_voll_tag und 10-Min-Zweig schalten den Stecker nicht
+    mehr ab, sie beenden nur noch eine laufende Zwangsladung). Grund: das BMS stoppt
+    bei 100 % selbst, und die Abschaltung erzeugte taeglich ein Ping-Pong (aus ~14:05,
+    Nachlade-Zweig wieder an ~14:40 wegen 99/100-Springen der Cloud). Vorher: beide
+    Zweige switch.turn_off + input_boolean.turn_off. AM 02.10.2026 (2): Einschaltschwelle
+    PV-Ueberschuss von 300 W auf 1100 W angehoben (Trigger einschalten_solar und Nachlade-Zweig
+    im 10-Min-Check). Grund: Speicher 3 laedt mit festen ~1014 W und laut Nutzer auch
+    ohne Ueberschuss aus dem Netz - bei 300-1000 W Ueberschuss kam die Differenz aus
+    dem Netz. Vorher: above 300 an beiden Stellen. AM 06.11.2026: Trigger stecker_wieder_erreichbar_aus
+    (unavailable/unknown -> off) plus Zweig, der im Nachtfenster 19:00-11:30 ohne
+    Zwangsladung sofort einschaltet. Grund: der Speicher-3-Shelly war 27.10.-06.11.
+    rund 30 % der Zeit unavailable (RSSI -82 dBm); am 05.11. ging das 19-Uhr-Einschalten
+    ins Leere und der 10-Min-Check traf erst 03:10 (kein Schaden, Akku war leer).
+    Bewusst KEIN Tag-Gegenstueck (wieder erreichbar, an, kein Ueberschuss -> aus):
+    die ~1014 W Ladeleistung druecken den gemessenen Ueberschuss selbst, das gaebe
+    Ping-Pong mit der echten Ueberschussladung. Am 02.11. ging das 11:30-Ausschalten
+    ins Leere, Speicher 3 zog aber nur 3 W.'
+  triggers:
+  - entity_id: sensor.aktueller_pv_ueberschuss
+    above: 1100
+    for:
+      minutes: 1
+    id: einschalten_solar
+    trigger: numeric_state
+  - entity_id: sensor.aktueller_netzbezug
+    above: 50
+    for:
+      minutes: 2
+    id: ausschalten_netzbezug_tag
+    trigger: numeric_state
+  - entity_id: sensor.speicher_3_battery_state_of_charge
+    above: 99
+    id: ausschalten_voll_tag
+    trigger: numeric_state
+  - at: '19:00:00'
+    id: start_nacht_einspeisung
+    trigger: time
+  - at: '11:30:00'
+    id: ende_nacht_einspeisung
+    trigger: time
+  - entity_id: input_boolean.zwangsladung_speicher_3
+    to: 'on'
+    id: zwangsladung_ein
+    trigger: state
+  - entity_id: input_boolean.zwangsladung_speicher_3
+    to: 'off'
+    id: zwangsladung_aus
+    trigger: state
+  - trigger: time_pattern
+    minutes: /10
+    id: periodischer_sicherheitscheck
+  - trigger: state
+    entity_id: switch.1_stock_shellyplugsg3_speicher3
+    from:
+    - unavailable
+    - unknown
+    to: 'off'
+    id: stecker_wieder_erreichbar_aus
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id: zwangsladung_ein
+      sequence:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.1_stock_shellyplugsg3_speicher3
+    - conditions:
+      - condition: trigger
+        id: einschalten_solar
+      - condition: time
+        after: '11:30:00'
+        before: '19:00:00'
+      - condition: numeric_state
+        entity_id: sensor.speicher_3_battery_state_of_charge
+        below: 100
+      sequence:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.1_stock_shellyplugsg3_speicher3
+    - conditions:
+      - condition: trigger
+        id: ausschalten_netzbezug_tag
+      - condition: time
+        after: '17:00:00'
+        before: '19:00:00'
+      - condition: state
+        entity_id: input_boolean.zwangsladung_speicher_3
+        state: 'off'
+      sequence:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.1_stock_shellyplugsg3_speicher3
+    - conditions:
+      - condition: trigger
+        id: ausschalten_voll_tag
+      - condition: time
+        after: '11:30:00'
+        before: '19:00:00'
+      sequence:
+      - action: input_boolean.turn_off
+        target:
+          entity_id: input_boolean.zwangsladung_speicher_3
+        note: 'Seit 02.10.2026 wird der Stecker bei vollem Akku NICHT mehr abgeschaltet
+          - das Geraete-BMS stoppt die Ladung selbst (belegt 30.09.: 100 %, Stecker
+          an, 3 W Standby). Es wird nur noch eine laufende Zwangsladung beendet.'
+    - conditions:
+      - condition: trigger
+        id: start_nacht_einspeisung
+      sequence:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.1_stock_shellyplugsg3_speicher3
+        note: 'Ohne SoC-Bedingung: der Speicher wird um 19:00 immer freigegeben, das
+          Geraet entscheidet selbst, ob es noch etwas abzugeben hat.'
+    - conditions:
+      - condition: trigger
+        id: ende_nacht_einspeisung
+      - condition: state
+        entity_id: input_boolean.zwangsladung_speicher_3
+        state: 'off'
+      sequence:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.1_stock_shellyplugsg3_speicher3
+    - conditions:
+      - condition: trigger
+        id: zwangsladung_aus
+      sequence:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.1_stock_shellyplugsg3_speicher3
+    - alias: 'Nachholen: Stecker nachts wieder erreichbar, aber aus'
+      conditions:
+      - condition: trigger
+        id: stecker_wieder_erreichbar_aus
+      - condition: state
+        entity_id: input_boolean.zwangsladung_speicher_3
+        state: 'off'
+      - condition: time
+        after: '19:00:00'
+        before: '11:30:00'
+      sequence:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.1_stock_shellyplugsg3_speicher3
+        note: 'Holt ein verpasstes Einschalten sofort nach, sobald der Shelly wieder
+          erreichbar ist. Anlass 05.11.2026: Shelly 18:35-22:38 unavailable, 19-Uhr-Einschalten
+          ging ins Leere, der 10-Min-Check traf erst um 03:10, weil der Stecker nur
+          1-3 Min. am Stueck off meldete.'
+    - conditions:
+      - condition: trigger
+        id: periodischer_sicherheitscheck
+      sequence:
+      - choose:
+        - alias: 'Zwangsladung beenden: Akku ueber 99 %'
+          conditions:
+          - condition: numeric_state
+            entity_id: sensor.speicher_3_battery_state_of_charge
+            above: 99
+          - condition: time
+            after: '11:30:00'
+            before: '19:00:00'
+          - condition: state
+            entity_id: input_boolean.zwangsladung_speicher_3
+            state: 'on'
+          sequence:
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.zwangsladung_speicher_3
+        - alias: 'Einschalten: Nachtfenster offen, Schalter faelschlich aus'
+          conditions:
+          - condition: state
+            entity_id: switch.1_stock_shellyplugsg3_speicher3
+            state: 'off'
+          - condition: state
+            entity_id: input_boolean.zwangsladung_speicher_3
+            state: 'off'
+          - condition: or
+            conditions:
+            - condition: time
+              after: '19:00:00'
+              before: '23:59:59'
+            - condition: time
+              after: 00:00:00
+              before: '11:30:00'
+          sequence:
+          - action: switch.turn_on
+            target:
+              entity_id: switch.1_stock_shellyplugsg3_speicher3
+            note: 'Selbstheilung: holt den Stecker zurueck, wenn er nachts aus ist
+              (WLAN-Ausfall, Handbedienung, HA-Neustart). Fruehere SoC-Bedingung (>
+              8 %) am 06.09.2026 entfernt.'
+        - alias: 'Nachladen: Ladefenster offen, Ueberschuss da, Schalter faelschlich
+            aus'
+          conditions:
+          - condition: time
+            after: '11:30:00'
+            before: '19:00:00'
+          - condition: numeric_state
+            entity_id: sensor.aktueller_pv_ueberschuss
+            above: 1100
+          - condition: numeric_state
+            entity_id: sensor.speicher_3_battery_state_of_charge
+            below: 100
+          - condition: state
+            entity_id: switch.1_stock_shellyplugsg3_speicher3
+            state: 'off'
+          - condition: state
+            entity_id: input_boolean.zwangsladung_speicher_3
+            state: 'off'
+          sequence:
+          - action: switch.turn_on
+            target:
+              entity_id: switch.1_stock_shellyplugsg3_speicher3
+            note: Der Trigger einschalten_solar ist eine Flanke - hat der Ueberschuss
+              die 300 W schon vor 11:30 ueberschritten und faellt danach nie mehr
+              darunter, kommt keine zweite Flanke und der Speicher bliebe den ganzen
+              Sonnentag ungeladen (aufgetreten am 06.09.2026). Dieser Zweig holt das
+              alle 10 Minuten nach.
+  mode: single
+- id: '1788273407836'
+  alias: 'Warmwasser Keller: Zeitplan (3 Fenster)'
+  description: 'Schaltet den Warmwasser-Shelly (switch.keller_shellyplugsg3_warmwasser)
+    nach drei einstellbaren Zeitfenstern: input_datetime.warmwasser_fenster_1/2/3_an
+    / _aus (Start 03.11.2026: 04:45-06:00, 10:25-11:15, 14:00-16:00). Umbau 03.11.2026
+    nach dem Muster Bad: E_Heizung Zeitplan - Solar-Zuheizen 11-16 Uhr auf Wunsch
+    komplett entfernt (input_boolean.warmwasser_automatik wird nicht mehr ausgewertet).
+    Zustandsbasiert statt reiner Zeit-Flanken: geprueft wird zu allen Schaltzeiten,
+    nach HA-Start, bei Aenderung einer Uhrzeit, wenn der Shelly wieder erreichbar
+    wird und alle 5 Min. - verpasste Schaltzeiten werden nachgeholt. Boost (input_boolean.warmwasser_boost)
+    haelt den Boiler auch ausserhalb der Fenster an. Manuelles Ein-/Ausschalten wird
+    binnen 5 Min. auf den Plan zurueckgesetzt - fuer Handbetrieb die Automation ausschalten
+    (entity_id bewusst unveraendert, Waechter Kernautomationen verweist darauf). Ein
+    Fenster ueber Mitternacht (an > aus) ist zulaessig. Geschaltet wird nur bei Shelly-Zustand
+    on/off, nie bei unavailable/unknown.'
+  triggers:
+  - at: input_datetime.warmwasser_fenster_1_an
+    id: pruefen
+    trigger: time
+  - at: input_datetime.warmwasser_fenster_1_aus
+    id: pruefen
+    trigger: time
+  - at: input_datetime.warmwasser_fenster_2_an
+    id: pruefen
+    trigger: time
+  - at: input_datetime.warmwasser_fenster_2_aus
+    id: pruefen
+    trigger: time
+  - at: input_datetime.warmwasser_fenster_3_an
+    id: pruefen
+    trigger: time
+  - at: input_datetime.warmwasser_fenster_3_aus
+    id: pruefen
+    trigger: time
+  - event: start
+    id: pruefen
+    trigger: homeassistant
+  - entity_id:
+    - input_datetime.warmwasser_fenster_1_an
+    - input_datetime.warmwasser_fenster_1_aus
+    - input_datetime.warmwasser_fenster_2_an
+    - input_datetime.warmwasser_fenster_2_aus
+    - input_datetime.warmwasser_fenster_3_an
+    - input_datetime.warmwasser_fenster_3_aus
+    - input_boolean.warmwasser_boost
+    id: pruefen
+    trigger: state
+  - entity_id: switch.keller_shellyplugsg3_warmwasser
+    from:
+    - unavailable
+    - unknown
+    id: pruefen
+    to:
+    - 'on'
+    - 'off'
+    trigger: state
+  - id: pruefen
+    minutes: /5
+    trigger: time_pattern
+  conditions: []
+  actions:
+  - choose:
+    - alias: Im Zeitfenster oder Boost an, Shelly aus -> einschalten
+      conditions:
+      - condition: or
+        conditions:
+        - condition: state
+          entity_id: input_boolean.warmwasser_boost
+          state: 'on'
+        - after: input_datetime.warmwasser_fenster_1_an
+          before: input_datetime.warmwasser_fenster_1_aus
+          condition: time
+        - after: input_datetime.warmwasser_fenster_2_an
+          before: input_datetime.warmwasser_fenster_2_aus
+          condition: time
+        - after: input_datetime.warmwasser_fenster_3_an
+          before: input_datetime.warmwasser_fenster_3_aus
+          condition: time
+      - condition: state
+        entity_id: switch.keller_shellyplugsg3_warmwasser
+        state: 'off'
+      sequence:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.keller_shellyplugsg3_warmwasser
+    - alias: Ausserhalb aller Fenster, Boost aus, Shelly an -> ausschalten
+      conditions:
+      - condition: state
+        entity_id: input_boolean.warmwasser_boost
+        state: 'off'
+      - condition: not
+        conditions:
+        - after: input_datetime.warmwasser_fenster_1_an
+          before: input_datetime.warmwasser_fenster_1_aus
+          condition: time
+        - after: input_datetime.warmwasser_fenster_2_an
+          before: input_datetime.warmwasser_fenster_2_aus
+          condition: time
+        - after: input_datetime.warmwasser_fenster_3_an
+          before: input_datetime.warmwasser_fenster_3_aus
+          condition: time
+      - condition: state
+        entity_id: switch.keller_shellyplugsg3_warmwasser
+        state: 'on'
+      sequence:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.keller_shellyplugsg3_warmwasser
+  max_exceeded: silent
+  mode: single
+- id: '1788293610574'
+  alias: 'GrowZelt: Entfeuchter Automatik (Mars Hydro Sensor)'
+  description: 'AB 14.11.2026 12:14 - PERIODIK-TRIGGER mit Sekunden-Versatz 37 s (laeuft
+    xx:x0:37 statt xx:x0:00): Tuya-Cloud lehnte Befehle wiederholt GENAU zur vollen
+    Stunde ab (10.11. 23:00, 12.11. 04:00, 13.11. 06:00 und 22:00 - "The Tuya cloud
+    rejected the command"), zu :10/:20 usw. nie; vermutlich Lastspitze/Rate-Limit
+    der Cloud zur vollen Stunde. Geraet war jeweils ok (Normal-Trigger schaltete ~1
+    min spaeter erfolgreich ein), nicht Tank voll. Rueckbau: seconds am Trigger periodischer_sicherheitscheck
+    entfernen. AB 15.10.2026 19:20 - EIN-SCHWELLE 57 % statt 56 % (Nutzerentscheidung),
+    aus bleibt unter 52 %. PRIORITAETEN des Nutzers: 1. Kompressor schonen (wenige
+    Starts, lange Laeufe), 2. Strom sparen, 3. Feuchte unter 58 % halten - kurzes
+    Antippen an 58 % ist akzeptiert, laengeres Ueberschreiten meldet der Waechter
+    (ueber 58 % fuer 5 min). Begruendung: Strom haengt kaum an der Taktung (Energie
+    pro Liter ~konstant), sondern an der mittleren Zeltfeuchte - je trockener, desto
+    mehr Feuchte zieht die Abluft aus der Raumluft (60-65 %) nach. Hoeheres, breiteres
+    Band dient also Prio 1 und 2 zugleich. Erwartet: ~4 Starts/h, Spitze ~57,5-58
+    %, Tiefpunkt ~51 %. Gemessen mit 56/52 (19:04-19:10): 6 min Laufzeit, Spitze 56,8,
+    Tiefpunkt 51,3, Anstieg danach ~1,1 Pkt/min. Die 1 min Einschaltverzug bleibt
+    bewusst (filtert Ausreisser z. B. beim Oeffnen des Zelts). Rueckbau: 57 -> 56
+    an drei Stellen (Trigger einschalten_feucht, Bedingung im Einschalt-Zweig, Periodik-Zweig).
+    AB 15.10.2026 19:10 - AUS-SCHWELLE 52 % statt 54 % (Nutzerentscheidung): bei 56/54
+    taktete der Kompressor ca. 6x pro Stunde mit nur ~3,5 min Laufzeit (Zyklus 18:53-19:04:
+    aus 18:57:30, Tiefpunkt 52,3 %, Anstieg 0,6-1 Pkt/min durch Raumluft 60-65 % ueber
+    die Abluft, wieder ein 19:04). Erwartet jetzt ca. 4 Starts/h, Laufzeit 5-6 min,
+    Tiefpunkt ~50,5-51 %, VPD bei 21-22 Grad bis ~1,3 kPa. Rueckbau: 52 -> 54 an zwei
+    Stellen (Trigger ausschalten_trocken und Periodik-Zweig). BEFEUCHTER: derzeit
+    abgebaut (Raumluft ohnehin 60-65 %, soll nicht verkalken) - der Entfeuchter regelt
+    allein, deshalb darf das Band nach unten breit sein. Wird der Befeuchter wieder
+    angeschlossen: seine Abschaltung muss UNTER der Entfeuchter-Abschaltung liegen
+    (z. B. Ziel 49 %, Toleranz 1 %), sonst arbeiten beide gegeneinander. AB 15.10.2026
+    WACHSTUMSPHASE (Pflanze im Zelt, kein Trocknen mehr): Ziel moeglichst nie ueber
+    58 % (Mars-Sensor sensor.humidity auf Hoehe Blaetterdach). zunaechst Entfeuchter
+    ein ueber 56 % (1 min), aus unter 54 % (1 min); erwartetes Band ca. 53-57 % (Spitze
+    ~56,5-57 nach Einschaltverzug, Tiefpunkt ~52,5-53 nach Durchschiessen, Abfall
+    beim Laufen ~0,7-1 Pkt/min gemessen 15.10.). VPD bei 21-22 Grad ca. 1,05-1,25
+    kPa. Push bei ueber 58 % (5 min) ueber automation.waechter_growzelt_entfeuchtung.
+    Wenn der Entfeuchter zu oft taktet: Band nach UNTEN verbreitern (Aus-Schwelle
+    senken), nicht nach oben. Rueckbau auf Trocknen-Endphase (08.10.): Schwellen sind
+    identisch, nur Befeuchter 51/1. MECHANIK (seit 01./02.10.2026): Dauerbetrieb continuous
+    wird direkt nach jedem Einschalten gesetzt und im 10-Min-Sicherheitsnetz nachgezogen
+    (nur am laufenden Geraet) - im Modus dehumidify regelt der Brandson nach seinem
+    eigenen Bodensensor (steht auf dem Zeltboden, misst 5-11 Pkt niedriger als Mars)
+    und laeuft oft nicht. Wiederanlaufsperre 5 min fuer den Kompressor (Trigger sperre_abgelaufen
+    holt ein gesperrtes Einschalten nach). Verfuegbarkeits-Guards (15.09.): keine
+    Schaltbefehle bei unavailable/unknown. Strom ueber Strommesser II (switch.strommesser_ii)
+    - der Stecker muss IMMER an bleiben, der Brandson laeuft nach Stromunterbrechung
+    nicht von selbst wieder an. HISTORIE: bis 01.10. 59/52 (2 min, dehumidify); 01.-03.10.
+    57/55; 04.-08.10. 58/57 (Befeuchter 56/1); 08.10. 56/53, dann 56/54 (Befeuchter
+    51/1); 09.10. Trocknung beendet, deaktiviert; 15.10. fuer die Wachstumsphase mit
+    56/54 wieder aktiviert.'
+  triggers:
+  - entity_id: sensor.humidity
+    above: 57
+    for:
+      minutes: 1
+    id: einschalten_feucht
+    trigger: numeric_state
+  - entity_id: sensor.humidity
+    below: 52
+    for:
+      minutes: 1
+    id: ausschalten_trocken
+    trigger: numeric_state
+  - trigger: state
+    entity_id: humidifier.smart_dehumidifier
+    to: 'off'
+    for:
+      minutes: 5
+    id: sperre_abgelaufen
+  - trigger: time_pattern
+    minutes: /10
+    id: periodischer_sicherheitscheck
+    seconds: 37
+  actions:
+  - choose:
+    - conditions:
+      - condition: trigger
+        id:
+        - einschalten_feucht
+        - sperre_abgelaufen
+      - condition: numeric_state
+        entity_id: sensor.humidity
+        above: 57
+        note: 'Noetig fuer den Trigger sperre_abgelaufen: nach Ablauf der Sperre nur
+          einschalten, wenn es noch zu feucht ist.'
+      - condition: or
+        conditions:
+        - condition: state
+          entity_id: humidifier.smart_dehumidifier
+          state: 'on'
+        - condition: state
+          entity_id: humidifier.smart_dehumidifier
+          state: 'off'
+          for:
+            minutes: 5
+        alias: Wiederanlaufsperre 5 min (02.10.2026)
+        note: 'Kompressorschutz: Einschalten nur, wenn der Entfeuchter mindestens
+          5 Minuten aus ist (Druckausgleich). Ist er schon an, darf der Zweig wie
+          bisher durchlaufen. Deckt zugleich den Verfuegbarkeits-Guard ab (unavailable/unknown
+          ist weder on noch off).'
+      sequence:
+      - action: humidifier.turn_on
+        target:
+          entity_id: humidifier.smart_dehumidifier
+      - action: humidifier.set_mode
+        target:
+          entity_id: humidifier.smart_dehumidifier
+        data:
+          mode: continuous
+        note: Direkt nach dem Einschalten Dauerbetrieb setzen - sonst regelt das Geraet
+          bis zum naechsten 10-Min-Check nach seinem eigenen Sollwert und Sensor (01.10.2026).
+    - conditions:
+      - condition: trigger
+        id: ausschalten_trocken
+      - condition: not
+        conditions:
+        - condition: state
+          entity_id: humidifier.smart_dehumidifier
+          state:
+          - unavailable
+          - unknown
+        note: 'Verfuegbarkeits-Guard: bei unavailable/unknown bewusst nichts tun,
+          verhindert Schaltbefehl-Fehlschlaege bei kurzzeitigem Tuya-Cloud-Ausfall
+          (15.09.2026).'
+      sequence:
+      - action: humidifier.turn_off
+        target:
+          entity_id: humidifier.smart_dehumidifier
+    - conditions:
+      - condition: trigger
+        id: periodischer_sicherheitscheck
+      sequence:
+      - if:
+        - condition: not
+          conditions:
+          - condition: state
+            entity_id: humidifier.smart_dehumidifier
+            attribute: mode
+            state: continuous
+        - condition: not
+          conditions:
+          - condition: state
+            entity_id: humidifier.smart_dehumidifier
+            state:
+            - unavailable
+            - unknown
+          note: 'Verfuegbarkeits-Guard: bei unavailable/unknown bewusst nichts tun,
+            verhindert Schaltbefehl-Fehlschlaege bei kurzzeitigem Tuya-Cloud-Ausfall
+            (15.09.2026).'
+        - condition: state
+          entity_id: humidifier.smart_dehumidifier
+          state: 'on'
+          note: Modus nur am laufenden Geraet erzwingen - ein Moduswechsel per Tuya
+            koennte ein ausgeschaltetes Geraet wecken (01.10.2026).
+        then:
+        - action: humidifier.set_mode
+          target:
+            entity_id: humidifier.smart_dehumidifier
+          data:
+            mode: continuous
+          note: 'Sicherheitsnetz: erzwingt Dauerbetrieb (continuous). Geregelt wird
+            ausschliesslich von HA nach dem Mars-Sensor, der Geraete-Sollwert bleibt
+            so wirkungslos. Bis 01.10.2026 wurde hier dehumidify erzwungen - dann
+            regelte der Brandson nach seinem eigenen Sensor (5-8 Punkte niedriger
+            als Mars) und lief oft nicht, obwohl HA ihn eingeschaltet hatte. Nach
+            Stromausfall springt das Geraet auf dehumidify zurueck, dieser Zweig holt
+            es binnen 10 Min. zurueck.'
+      - choose:
+        - conditions:
+          - condition: numeric_state
+            entity_id: sensor.humidity
+            above: 57
+          - condition: state
+            entity_id: humidifier.smart_dehumidifier
+            state: 'off'
+            for:
+              minutes: 5
+            note: Wiederanlaufsperre 5 min (02.10.2026), wie im Einschalt-Zweig.
+          sequence:
+          - action: humidifier.turn_on
+            target:
+              entity_id: humidifier.smart_dehumidifier
+          - action: humidifier.set_mode
+            target:
+              entity_id: humidifier.smart_dehumidifier
+            data:
+              mode: continuous
+            note: Direkt nach dem Einschalten Dauerbetrieb setzen - sonst regelt das
+              Geraet bis zum naechsten 10-Min-Check nach seinem eigenen Sollwert und
+              Sensor (01.10.2026).
+        - conditions:
+          - condition: numeric_state
+            entity_id: sensor.humidity
+            below: 52
+          - condition: state
+            entity_id: humidifier.smart_dehumidifier
+            state: 'on'
+          sequence:
+          - action: humidifier.turn_off
+            target:
+              entity_id: humidifier.smart_dehumidifier
+  mode: single
+- id: '1788360623845'
+  alias: Tageszaehler Reset 10 Uhr
+  description: 'Setzt die taeglichen Verbrauchszaehler (Warmwasser, Netzbezug, Netzeinspeisung)
+    jeden Morgen um 10:00 Uhr zurueck und schiebt die Tageshistorien-Ketten weiter.
+    Ergaenzt am 06.09.2026: Auch Netzbezug und Netzeinspeisung werden jetzt vor dem
+    Reset gesichert (input_number.netzbezug_verbrauch_gestern / input_number.netzeinspeisung_verbrauch_gestern,
+    sichtbar ueber sensor.netzbezug_gestern / sensor.netzeinspeisung_gestern). Vorher
+    gingen diese beiden Tageswerte beim Reset ersatzlos verloren - anders als bei
+    Warmwasser und Strommesser, die ihre Kette schon hatten. REIHENFOLGE IST KRITISCH:
+    alle input_number.set_value-Aktionen muessen VOR der utility_meter.reset-Aktion
+    stehen, sonst wird eine 0 gesichert. AM 05.10.2026: Strommesser-Kette (PC-Shelly)
+    entfernt - der Shelly misst kuenftig das GrowZelt, die Zaehler wurden geloescht.
+    Vorher: set_value fuer input_number.strommesser_verbrauch_vorgestern/_gestern
+    und Reset von sensor.aussen_strommesser_mobil_strommesser_verbrauch_taeglich.'
+  triggers:
+  - at: '10:00:00'
+    trigger: time
+  actions:
+  - action: input_number.set_value
+    target:
+      entity_id: input_number.warmwasser_verbrauch_vor_3_tagen
+    data:
+      value: '{{ states(''input_number.warmwasser_verbrauch_vorgestern'') | float(0)
+        }}'
+  - action: input_number.set_value
+    target:
+      entity_id: input_number.warmwasser_verbrauch_vorgestern
+    data:
+      value: '{{ states(''input_number.warmwasser_verbrauch_gestern'') | float(0)
+        }}'
+  - action: input_number.set_value
+    target:
+      entity_id: input_number.warmwasser_verbrauch_gestern
+    data:
+      value: '{{ states(''sensor.solarspeicher_keller_keller_shellyplugs_g3_warmwasser_warmwasser_verbrauch_taeglich'')
+        | float(0) }}'
+  - action: input_number.set_value
+    target:
+      entity_id: input_number.netzbezug_verbrauch_gestern
+    data:
+      value: '{{ states(''sensor.netzbezug_verbrauch_taeglich'') | float(0) }}'
+    note: Muss VOR der utility_meter.reset-Aktion stehen, sonst wird eine 0 gesichert.
+  - action: input_number.set_value
+    target:
+      entity_id: input_number.netzeinspeisung_verbrauch_gestern
+    data:
+      value: '{{ states(''sensor.netzeinspeisung_verbrauch_taeglich'') | float(0)
+        }}'
+    note: Muss VOR der utility_meter.reset-Aktion stehen, sonst wird eine 0 gesichert.
+  - action: utility_meter.reset
+    target:
+      entity_id:
+      - sensor.solarspeicher_keller_keller_shellyplugs_g3_warmwasser_warmwasser_verbrauch_taeglich
+      - sensor.netzbezug_verbrauch_taeglich
+      - sensor.netzeinspeisung_verbrauch_taeglich
+- id: '1788443767624'
+  alias: Turm Eigenverbrauch (Sicherheitsnetz)
+  description: 'Haelt den Turm-Stecker dauerhaft an. Der Turm laedt ausschliesslich
+    aus seiner eigenen PV (bewusste Designentscheidung, kein Hausnetz-Ueberschuss)
+    und entlaedt ueber das geraeteeigene Programm; das BMS begrenzt selbst bei ca.
+    9 % SoC. Der fruehere HA-Tiefentladeschutz (8 %, 4-Min-Bestaetigung, Schwellwert-Helfer)
+    wurde am 06.09.2026 entfernt: Er hat nachweislich nie eine Tiefentladung verhindert
+    (geraeteseitiges SoC-Minimum liegt bei 9 %, der Schwellwert-Helfer war nie ''on''),
+    aber auf den 0-%-Fehlwert der Hoymiles-Cloud hin faelschlich abgeschaltet (05.09.2026
+    Turm; bei Speicher 3 nachts wiederkehrend). Uebrig bleibt die nuetzliche Richtung:
+    Findet der 10-Min-Check den Stecker aus, schaltet er ihn wieder ein - Selbstheilung
+    nach WLAN-Ausfall, Stromausfall oder versehentlicher Handbedienung. ACHTUNG: Fuer
+    Wartungsarbeiten am Turm diese Automation vorher deaktivieren, sonst schaltet
+    sie den Stecker binnen 10 Minuten wieder ein.'
+  triggers:
+  - trigger: time_pattern
+    minutes: /10
+    id: periodischer_check
+    note: 'Kein Zustands-Trigger auf den Schalter: ein WLAN-Blip erzeugt sonst unavailable-Flanken
+      und unnoetige Schaltbefehle.'
+  conditions:
+  - condition: state
+    entity_id: switch.turm_speicher
+    state: 'off'
+    note: Nur bei explizit 'off' handeln. Bei 'unavailable' bewusst nichts tun - der
+      Stecker ist dann nicht erreichbar, ein Schaltbefehl wuerde ohnehin scheitern.
+  actions:
+  - action: switch.turn_on
+    target:
+      entity_id: switch.turm_speicher
+  mode: single
+- id: '1788638983902'
+  alias: 'Waechter: Kernautomationen deaktiviert'
+  description: 'Meldet, wenn eine der ueberwachten Automationen (Speicher 3, Warmwasser,
+    Turm, Drift-Waechter Einspeisung Nacht, GrowZelt-Entfeuchter-Automatik, Waechter
+    GrowZelt-Feuchtesensor, Waechter GrowZelt-Entfeuchtung) laenger als 5 Minuten
+    nicht auf ''on'' steht - z.B. durch einen Fehltoggle im Dashboard. Grundlage ist
+    binary_sensor.kernautomation_deaktiviert. Die 5 Minuten filtern den Normalzustand
+    direkt nach einem HA-Neustart heraus. Der periodische Check alle 30 Min. ist das
+    Sicherheitsnetz, falls der Zustandswechsel verpasst wurde. Meldung als persistente
+    Benachrichtigung mit fester ID: sie aktualisiert sich statt sich zu stapeln und
+    verschwindet automatisch, sobald wieder alles aktiv ist. Seit 06.09.2026 zusaetzlich
+    Push auf notify.mobile_app_smartphone: gleiche Meldung, tag=waechter_kernautomationen
+    und alert_once=true, damit der 30-Min-Check die Karte lautlos aktualisiert statt
+    alle 30 Minuten neu zu piepen; bei Entwarnung raeumt clear_notification sie wieder
+    weg. Push = Alarm, persistente Meldung = Protokoll. Am 08.09.2026 kam der Drift-Waechter
+    Einspeisung Nacht dazu: faellt der aus, meldet das sonst niemand. Die zugehoerige
+    Tarifumschaltung steht bewusst NICHT in dieser Liste - deren Ausfall meldet der
+    Drift-Waechter selbst als Lage 2 (keine Messung). Am 21.09.2026 kam der Waechter
+    GrowZelt-Feuchtesensor dazu. Am 01.10.2026 kam der Waechter GrowZelt-Entfeuchtung
+    dazu. AM 09.10.2026: Trocknung abgeschlossen - GrowZelt-Entfeuchter-Automatik,
+    Waechter GrowZelt-Feuchtesensor und Waechter GrowZelt-Entfeuchtung sind deaktiviert
+    (nicht geloescht) und deshalb aus dieser Liste und aus binary_sensor.kernautomation_deaktiviert
+    genommen. Bei der naechsten Trocknung: alle drei wieder einschalten UND hier sowie
+    im Template wieder eintragen. AM 15.10.2026: Wachstumsphase (Entfeuchter-Automatik
+    56/54, Warnung ueber 58 %) - alle drei GrowZelt-Automationen wieder eingeschaltet
+    und wieder in Liste und Template eingetragen. Beim naechsten bewussten Abschalten
+    wieder aus beiden entfernen. AM 06.11.2026: Waechter Dach-Integration ausgefallen
+    dazu (8 Eintraege) - faellt er aus, merkt niemand einen erneuten Ausfall der Ampere-Integration.'
+  triggers:
+  - trigger: state
+    entity_id: binary_sensor.kernautomation_deaktiviert
+    to: 'on'
+    for:
+      minutes: 5
+    id: problem_erkannt
+  - trigger: state
+    entity_id: binary_sensor.kernautomation_deaktiviert
+    to: 'off'
+    id: wieder_ok
+  - trigger: time_pattern
+    minutes: /30
+    id: periodischer_check
+  actions:
+  - choose:
+    - alias: 'Entwarnung: alles wieder aktiv'
+      conditions:
+      - condition: trigger
+        id: wieder_ok
+      sequence:
+      - action: persistent_notification.dismiss
+        data:
+          notification_id: waechter_kernautomationen
+      - action: notify.mobile_app_smartphone
+        data:
+          message: clear_notification
+          data:
+            tag: waechter_kernautomationen
+        note: Gegenstueck zu persistent_notification.dismiss - raeumt die Push-Karte
+          vom Telefon.
+    - alias: 'Warnung: mindestens eine Kernautomation seit 5 Min. aus'
+      conditions:
+      - condition: state
+        entity_id: binary_sensor.kernautomation_deaktiviert
+        state: 'on'
+        for:
+          minutes: 5
+      sequence:
+      - action: persistent_notification.create
+        data:
+          notification_id: waechter_kernautomationen
+          title: Automation nicht aktiv
+          message: 'Diese Automationen stehen nicht auf ''on'':
+
+
+            {% for e in kern if not is_state(e, ''on'') %}- {{ state_attr(e, ''friendly_name'')
+            or e }} ({{ states(e) }})
+
+            {% endfor %}
+
+            Bitte pruefen, ob das gewollt ist.'
+      - action: notify.mobile_app_smartphone
+        data:
+          title: Automation nicht aktiv
+          message: 'Diese Automationen stehen nicht auf ''on'':
+
+            {% for e in kern if not is_state(e, ''on'') %}- {{ state_attr(e, ''friendly_name'')
+            or e }}
+
+            {% endfor %}'
+          data:
+            tag: waechter_kernautomationen
+            alert_once: true
+        note: tag ersetzt die vorherige Karte statt zu stapeln, alert_once laesst
+          Wiederholungen des 30-Min-Checks lautlos durchlaufen. Beides am 06.09.2026
+          live geprueft.
+  variables:
+    kern:
+    - automation.solar_ueberschussladung_speicher_3
+    - automation.solar_ueberschuss_warmwasser_keller
+    - automation.turm_eigenverbrauch_sicherheitsnetz
+    - automation.waechter_einspeisung_nacht_drift
+    - automation.growzelt_entfeuchter_automatik_mars_hydro_sensor
+    - automation.waechter_growzelt_feuchtesensor_eingefroren
+    - automation.waechter_growzelt_entfeuchtung
+    - automation.waechter_dach_integration_ausgefallen
+  mode: single
+- id: '1788899428723'
+  alias: 'Einspeisung Nacht: Tarifumschaltung'
+  description: 'Schaltet den Tarif des Zaehlers ''Einspeisung Nacht'' um. Das gemessene
+    Fenster ist effektiv 00:00-06:00 Uhr: der Tageszyklus des Zaehlers setzt um Mitternacht
+    auf null, die 23:00-Umschaltung sorgt nur dafuer, dass der Tarif zu diesem Zeitpunkt
+    bereits auf ''nacht'' steht. Die zwischen 23:00 und 00:00 gesammelte Menge wird
+    vom Reset verworfen - das ist Absicht und vermeidet ein Rennen zwischen Reset
+    und Tarifwechsel um Punkt Mitternacht. WARNUNG: Der Fensteranfang haengt am Reset-Zeitpunkt
+    des utility_meter (cycle: daily = lokale Mitternacht). Wird der je geaendert,
+    misst der Zaehler stillschweigend etwas anderes. Angelegt 08.09.2026.'
+  triggers:
+  - trigger: time
+    at: '23:00:00'
+    id: nacht
+    note: Vorlauf. Der eigentliche Fensterstart ist der Mitternachts-Reset.
+  - trigger: time
+    at: 06:00:00
+    id: tag
+    note: Fensterende. Ab hier friert der Nacht-Zaehler ein und steht bis Mitternacht
+      ablesbar.
+  actions:
+  - choose:
+    - alias: Fenster oeffnen
+      conditions:
+      - condition: trigger
+        id: nacht
+      sequence:
+      - action: select.select_option
+        target:
+          entity_id: select.einspeisung_nacht
+        data:
+          option: nacht
+    - alias: Fenster schliessen
+      conditions:
+      - condition: trigger
+        id: tag
+      sequence:
+      - action: select.select_option
+        target:
+          entity_id: select.einspeisung_nacht
+        data:
+          option: tag
+  mode: single
+- id: '1788899467957'
+  alias: 'Waechter: Einspeisung Nacht Drift'
+  description: 'Beobachtet die naechtliche Netzeinspeisung im Fenster 00:00-06:00
+    Uhr (sensor.einspeisung_nacht_nacht). Regelt nichts, meldet nur. Gemessene Basis
+    ueber die vier Naechte 04./05. bis 07./08.09.2026, Fenster 00:00-06:00: 0,077
+    / 0,084 / 0,070 / 0,080 kWh (Mittel 0,078). KORREKTUR 09.09.: Die erste Fassung
+    nannte hier 0,070 / 0,070 / 0,088 / 0,085 - die Stundenzuordnung war um eine Stunde
+    verschoben. Mittelwert und Schwellenbegruendung bleiben unveraendert, nur die
+    Zuordnung je Nacht war falsch - ein konstantes Rinnsal von rund 10-15 W, kein
+    Speicherueberlauf. Die Schwelle 0,5 kWh liegt beim Sechsfachen davon und schlaegt
+    deshalb nicht grundlos an. Drei unterscheidbare Lagen statt einer nackten Zahl,
+    damit ein Ausfall nie wie ein Messergebnis aussieht: (1) Wert ueber 0,5 kWh =
+    echte Drift, (2) Wert 0 oder unbekannt = die 23:00-Umschaltung hat nicht gegriffen
+    oder HA war nachts aus, (3) Wert ueber 3 kWh irgendwann am Tag = die 06:00-Umschaltung
+    hat nicht gegriffen und der Nachtzaehler laeuft in den Tag. HINWEIS zum Android-Kanal
+    ''PV Waechter'': Name und importance werden bei der allerersten Zustellung festgeschrieben.
+    Eine spaetere Aenderung erfordert das Loeschen des Kanals in den App-Einstellungen
+    des Telefons. Angelegt 08.09.2026.'
+  triggers:
+  - trigger: time
+    at: 06:05:00
+    id: tagesurteil
+    note: Fuenf Minuten nach der Umschaltung auf Tarif 'tag' - der Nachtwert steht
+      dann fest.
+  - trigger: numeric_state
+    entity_id: sensor.einspeisung_nacht_nacht
+    above: 3
+    id: tarif_haengt
+    note: Nur erreichbar, wenn der Tarif faelschlich auf 'nacht' stehen geblieben
+      ist. Eine echte Nacht kommt nie in die Naehe.
+  actions:
+  - choose:
+    - alias: 'Waechter defekt: Tarif haengt auf nacht'
+      conditions:
+      - condition: trigger
+        id: tarif_haengt
+      sequence:
+      - action: notify.mobile_app_smartphone
+        data:
+          title: Drift-Waechter defekt
+          message: Der Nachtzaehler laeuft in den Tag hinein ({{ states('sensor.einspeisung_nacht_nacht')
+            | float(0) | round(2) }} kWh). Die 06:00-Umschaltung auf Tarif 'tag' hat
+            nicht gegriffen - der Messwert ist unbrauchbar, bis das behoben ist.
+          data:
+            channel: PV Waechter
+            importance: low
+            tag: einspeisung_nacht
+    - alias: 'Drift: Nachteinspeisung ueber Schwelle'
+      conditions:
+      - condition: trigger
+        id: tagesurteil
+      - condition: numeric_state
+        entity_id: sensor.einspeisung_nacht_nacht
+        above: 0.5
+      sequence:
+      - action: notify.mobile_app_smartphone
+        data:
+          title: Nachteinspeisung gestiegen
+          message: 'Letzte Nacht {{ states(''sensor.einspeisung_nacht_nacht'') | float(0)
+            | round(2) }} kWh ins Netz (00:00-06:00 Uhr). Ueblich sind 0,07-0,09 kWh.
+            Da hat sich etwas verschoben: Grundlast im Haus, Entladeverhalten eines
+            Speichers oder eine ausgestiegene Automation.'
+          data:
+            channel: PV Waechter
+            importance: low
+            tag: einspeisung_nacht
+    - alias: 'Keine Messung: Fenster wurde nie geoeffnet'
+      conditions:
+      - condition: trigger
+        id: tagesurteil
+      - condition: not
+        conditions:
+        - condition: numeric_state
+          entity_id: sensor.einspeisung_nacht_nacht
+          above: 0.01
+        note: 'Bewusst als Negation von ''above'' statt als ''below'' formuliert:
+          eine numeric_state-Bedingung trifft auf ''unknown'' oder ''unavailable''
+          nicht zu, ein ''below 0.01'' wuerde den Ausfall also stillschweigend uebergehen.
+          Die Negation faengt beide Faelle - echte Null und fehlender Wert.'
+      sequence:
+      - action: notify.mobile_app_smartphone
+        data:
+          title: Drift-Waechter hat nicht gemessen
+          message: Der Nachtzaehler steht auf 0,00 kWh oder ist unbekannt. Entweder
+            hat die 23:00-Tarifumschaltung nicht gegriffen, oder Home Assistant war
+            in der Nacht nicht in Betrieb. Fuer diese Nacht gibt es keinen Messwert.
+          data:
+            channel: PV Waechter
+            importance: low
+            tag: einspeisung_nacht
+  mode: single
+- id: '1789992139125'
+  alias: 'Waechter: GrowZelt Feuchtesensor eingefroren'
+  description: 'Meldet, wenn sensor.humidity (MarsPro, GrowZelt) keinen neuen Wert
+    mehr liefert. Grundlage ist binary_sensor.growzelt_feuchtesensor_eingefroren:
+    an, wenn der Wert seit mehr als 30 Min. unveraendert ist oder seit mehr als 10
+    Min. unknown/unavailable steht, oder die Entitaet fehlt. Schwelle aus echten Daten
+    vom 12., 17. und 18.09.2026: im Normalbetrieb aendert sich der Wert im Median
+    alle 30 s, laengste Pause 14 Min. - 30 Min. ist doppelter Abstand. Anlass: vom
+    19.09. 12:45 bis 21.09. 13:51 stand der Wert 49 h eingefroren auf 51,1 %, ohne
+    dass die Entfeuchter-Automatik oder ein Waechter es bemerkt haette. Bewusst last_changed
+    statt last_reported: bei einem eingefrorenen Datenstrom kann die Integration den
+    alten Wert weiter melden, dann waere last_reported frisch und der Waechter blind.
+    Der 30-Min-Check ist das Sicherheitsnetz fuer einen verpassten Zustandswechsel
+    (z.B. rund um einen Neustart). Push auf notify.mobile_app_smartphone im Standardkanal
+    (soll klingeln), tag=waechter_growzelt_feuchte, alert_once=true; Entwarnung raeumt
+    Push und persistente Meldung weg. Angelegt 21.09.2026.'
+  triggers:
+  - entity_id: binary_sensor.growzelt_feuchtesensor_eingefroren
+    id: problem_erkannt
+    to: 'on'
+    trigger: state
+  - entity_id: binary_sensor.growzelt_feuchtesensor_eingefroren
+    from: 'on'
+    id: wieder_ok
+    to: 'off'
+    trigger: state
+  - id: periodischer_check
+    minutes: /30
+    trigger: time_pattern
+  actions:
+  - choose:
+    - alias: 'Entwarnung: Sensor liefert wieder'
+      conditions:
+      - condition: trigger
+        id: wieder_ok
+      sequence:
+      - action: persistent_notification.dismiss
+        data:
+          notification_id: waechter_growzelt_feuchte
+      - action: notify.mobile_app_smartphone
+        data:
+          data:
+            tag: waechter_growzelt_feuchte
+          message: clear_notification
+    - alias: 'Warnung: Feuchtesensor liefert nicht'
+      conditions:
+      - condition: state
+        entity_id: binary_sensor.growzelt_feuchtesensor_eingefroren
+        state: 'on'
+      sequence:
+      - action: persistent_notification.create
+        data:
+          message: '{% set s = states.sensor.humidity %}{% if s is none %}sensor.humidity
+            existiert nicht (Integration MarsPro pruefen).{% else %}Letzter Wert:
+            {{ s.state }} {{ s.attributes.unit_of_measurement | default('''') }},
+            unveraendert seit {{ ((now() - s.last_changed).total_seconds() / 60) |
+            round(0) | int }} Min. ({{ as_local(s.last_changed).strftime(''%d.%m.
+            %H:%M'') }}).{% endif %}
+
+
+            Die Entfeuchter-Automatik arbeitet mit diesem Wert. Erste Pruefung: Einstellungen
+            - Geraete & Dienste - MarsPro (Zustand, Log).'
+          notification_id: waechter_growzelt_feuchte
+          title: 'GrowZelt: Feuchtesensor liefert nicht'
+      - action: notify.mobile_app_smartphone
+        data:
+          data:
+            alert_once: true
+            tag: waechter_growzelt_feuchte
+          message: '{% set s = states.sensor.humidity %}{% if s is none %}sensor.humidity
+            fehlt - MarsPro pruefen.{% else %}{{ s.state }} {{ s.attributes.unit_of_measurement
+            | default('''') }} seit {{ ((now() - s.last_changed).total_seconds() /
+            60) | round(0) | int }} Min. unveraendert - MarsPro pruefen.{% endif %}'
+          title: 'GrowZelt: Feuchtesensor liefert nicht'
+  mode: single
+- id: '1790021481984'
+  alias: Strommesser II Reset-Knopf
+  description: Setzt sensor.1_stock_strommesser_ii_verbrauch_seit_reset zurueck, wenn
+    input_button.strommesser_ii_zaehler_reset gedrueckt wird - fuer den Start einer
+    neuen Messung am Zigbee-Messstecker Strommesser II. Gegenstueck zu automation.strommesser_reset_knopf
+    (Shelly). Der Geraetezaehler sensor.strommesser_ii_summe_verbraucht selbst bleibt
+    unberuehrt. not_from unavailable/unknown verhindert, dass ein HA-Neustart (Button-Zustand
+    wird wiederhergestellt) als Knopfdruck zaehlt. Angelegt 21.09.2026.
+  triggers:
+  - entity_id: input_button.strommesser_ii_zaehler_reset
+    not_from:
+    - unavailable
+    - unknown
+    trigger: state
+  actions:
+  - action: utility_meter.reset
+    target:
+      entity_id: sensor.1_stock_strommesser_ii_verbrauch_seit_reset
+  mode: single
+- id: '1790851679188'
+  alias: 'Waechter: GrowZelt Entfeuchtung'
+  description: 'AB 15.10.2026 WACHSTUMSPHASE: Stufe 2 meldet ueber 58 % (5 min) -
+    das ist die Obergrenze, Entwarnung unter 57 % (5 min). Regelband der Entfeuchter-Automatik
+    53-57 % (ein >56, aus <54). Vom 09. bis 15.10. deaktiviert (Trocknung beendet).
+    VORHER beim Trocknen: bis 08.10. Stufe 2 ab 59 %, Entwarnung unter 58 %, Grenze
+    60 %. AUFBAU: Zwei Stufen, beide mit Push auf notify.mobile_app_smartphone (Standardkanal,
+    soll klingeln) plus persistenter Meldung. STUFE 1 - Entfeuchter gestoert: binary_sensor.growzelt_entfeuchter_gestort
+    seit 10 Min. an. Der Sensor ist an, wenn die Tuya-Entitaet fehlt oder unavailable/unknown
+    ist (30.09./01.10.2026: 13,6 h aus der Cloud verschwunden), wenn der Stecker Strommesser
+    II aus oder nicht erreichbar ist, oder wenn Tuya AN meldet, der Stecker aber unter
+    20 W misst (Wassertank voll, Geraet im Standby, eigener Sollwert greift). Laufend
+    ~130-147 W, Standby 0-7 W. Die 10 Min. filtern die kurzen Tuya-Aussetzer. STUFE
+    2 - Zelt zu feucht: sensor.humidity seit 5 Min. ueber 58 %, unabhaengig von der
+    Ursache. Entwarnung jeweils automatisch. 30-Min-Check als Sicherheitsnetz fuer
+    verpasste Wechsel. Angelegt 01.10.2026.'
+  triggers:
+  - entity_id: binary_sensor.growzelt_entfeuchter_gestort
+    for:
+      minutes: 10
+    id: gestoert
+    to: 'on'
+    trigger: state
+  - entity_id: binary_sensor.growzelt_entfeuchter_gestort
+    from: 'on'
+    id: gestoert_ok
+    to: 'off'
+    trigger: state
+  - above: 58
+    entity_id: sensor.humidity
+    for:
+      minutes: 5
+    id: zu_feucht
+    trigger: numeric_state
+  - below: 57
+    entity_id: sensor.humidity
+    for:
+      minutes: 5
+    id: feucht_ok
+    trigger: numeric_state
+  - id: periodischer_check
+    minutes: /30
+    trigger: time_pattern
+  actions:
+  - choose:
+    - alias: 'Entwarnung Stufe 1: Entfeuchter wieder in Ordnung'
+      conditions:
+      - condition: trigger
+        id: gestoert_ok
+      sequence:
+      - action: persistent_notification.dismiss
+        data:
+          notification_id: waechter_entfeuchter
+      - action: notify.mobile_app_smartphone
+        data:
+          data:
+            tag: waechter_entfeuchter
+          message: clear_notification
+    - alias: 'Entwarnung Stufe 2: Zeltfeuchte wieder unter 57 %'
+      conditions:
+      - condition: trigger
+        id: feucht_ok
+      sequence:
+      - action: persistent_notification.dismiss
+        data:
+          notification_id: waechter_zeltfeuchte
+      - action: notify.mobile_app_smartphone
+        data:
+          data:
+            tag: waechter_zeltfeuchte
+          message: clear_notification
+  - if:
+    - condition: trigger
+      id:
+      - gestoert
+      - periodischer_check
+    - condition: state
+      entity_id: binary_sensor.growzelt_entfeuchter_gestort
+      for:
+        minutes: 10
+      state: 'on'
+    then:
+    - variables:
+        grund: '{% set h = states.humidifier.smart_dehumidifier %}{% if h is none
+          %}Tuya-Entitaet fehlt (Geraet aus der Cloud verschwunden){% elif h.state
+          in [''unavailable'',''unknown''] %}Tuya meldet {{ h.state }}{% elif not
+          is_state(''switch.strommesser_ii'',''on'') %}Stecker Strommesser II ist
+          {{ states(''switch.strommesser_ii'') }} - Entfeuchter ohne Strom{% elif
+          not has_value(''sensor.strommesser_ii_leistung'') %}Messstecker Strommesser
+          II nicht erreichbar{% else %}Tuya meldet AN, der Stecker misst aber nur
+          {{ states(''sensor.strommesser_ii_leistung'') }} W - Wassertank voll oder
+          Geraet im Standby{% endif %}'
+    - action: persistent_notification.create
+      data:
+        message: '{{ grund }}.
+
+
+          Zeltfeuchte aktuell {{ states(''sensor.humidity'') }} %. Erste Pruefung:
+          Wassertank, dann Smart-Life-App.'
+        notification_id: waechter_entfeuchter
+        title: 'GrowZelt: Entfeuchter laeuft nicht'
+    - action: notify.mobile_app_smartphone
+      data:
+        data:
+          alert_once: true
+          tag: waechter_entfeuchter
+        message: '{{ grund }}. Zelt: {{ states(''sensor.humidity'') }} %'
+        title: 'GrowZelt: Entfeuchter laeuft nicht'
+  - if:
+    - condition: trigger
+      id:
+      - zu_feucht
+      - periodischer_check
+    - above: 58
+      condition: numeric_state
+      entity_id: sensor.humidity
+    then:
+    - action: persistent_notification.create
+      data:
+        message: 'Zeltfeuchte {{ states(''sensor.humidity'') }} % - Obergrenze ist
+          58 %. Entfeuchter: {{ states(''humidifier.smart_dehumidifier'') }}, Stecker
+          misst {{ states(''sensor.strommesser_ii_leistung'') }} W.'
+        notification_id: waechter_zeltfeuchte
+        title: 'GrowZelt: Feuchte ueber 58 %'
+    - action: notify.mobile_app_smartphone
+      data:
+        data:
+          alert_once: true
+          tag: waechter_zeltfeuchte
+        message: Zelt {{ states('sensor.humidity') }} % - Entfeuchter {{ states('humidifier.smart_dehumidifier')
+          }}, {{ states('sensor.strommesser_ii_leistung') }} W
+        title: 'GrowZelt: Feuchte ueber 58 %'
+  mode: single
+- id: '1791235171277'
+  alias: 'GrowZelt: Anzuchtlampe Zeitplan'
+  description: 'Schaltet die Anzuchtlampe (switch.anzuchtlampe, TS011F) nach den beiden
+    Uhrzeit-Helfern input_datetime.anzuchtlampe_an / _aus (Start 05.10.2026: an 08:00,
+    aus 01:00). Zeitfenster ueber Mitternacht wird von der time-Bedingung automatisch
+    erkannt (an spaeter als aus). Zustandsbasiert statt reiner Zeit-Flanken: geprueft
+    wird zu beiden Schaltzeiten, nach jedem HA-Start, bei Aenderung einer Uhrzeit
+    und alle 10 Min. - so holt die Automation verpasste Schaltzeitpunkte (HA-Neustart,
+    Zigbee-Aussetzer) selbst nach. Handbetrieb: Die 10-Min-Kontrolle stellt eine Handschaltung
+    ausserhalb des Plans zurueck; fuer Handbetrieb diese Automation ausschalten (Kachel
+    auf dem Grow-Dashboard). Geschaltet wird nur, wenn der Stecker on/off meldet (nicht
+    unavailable/unknown).'
+  triggers:
+  - at: input_datetime.anzuchtlampe_an
+    id: pruefen
+    trigger: time
+  - at: input_datetime.anzuchtlampe_aus
+    id: pruefen
+    trigger: time
+  - event: start
+    id: pruefen
+    trigger: homeassistant
+  - entity_id:
+    - input_datetime.anzuchtlampe_an
+    - input_datetime.anzuchtlampe_aus
+    id: pruefen
+    note: Neue Uhrzeit sofort anwenden, nicht erst beim naechsten 10-Min-Check.
+    trigger: state
+  - id: pruefen
+    minutes: /10
+    note: Sicherheitsnetz in beide Richtungen.
+    trigger: time_pattern
+  actions:
+  - choose:
+    - alias: Im Zeitfenster und aus -> einschalten
+      conditions:
+      - after: input_datetime.anzuchtlampe_an
+        before: input_datetime.anzuchtlampe_aus
+        condition: time
+      - condition: state
+        entity_id: switch.anzuchtlampe
+        state: 'off'
+      sequence:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.anzuchtlampe
+    - alias: Ausserhalb des Zeitfensters und an -> ausschalten
+      conditions:
+      - condition: not
+        conditions:
+        - after: input_datetime.anzuchtlampe_an
+          before: input_datetime.anzuchtlampe_aus
+          condition: time
+      - condition: state
+        entity_id: switch.anzuchtlampe
+        state: 'on'
+      sequence:
+      - action: switch.turn_off
+        target:
+          entity_id: switch.anzuchtlampe
+  max_exceeded: silent
+  mode: single
+- id: '1793984280190'
+  alias: 'Waechter: Dach-Integration ausgefallen'
+  description: 'Meldet, wenn die Ampere.StoragePro-Integration (HACS ampere_modbus)
+    keine Werte mehr liefert. Grundlage ist binary_sensor.dach_integration_ausgefallen:
+    an, wenn sensor.ampere_storagepro_grid_power 10 Min. lang keinen Wert hat (unavailable/unknown
+    oder Entitaet fehlt; delay_on 10 Min. im Helfer). Anlass: 06.11.2026 17:25-17:38
+    nach dem Core-Update auf 2026.11.0 ImportError in custom_components/ampere_modbus/sensor.py
+    (EntityCategory), lokal gepatcht (Import aus homeassistant.const). Der Patch geht
+    bei HACS-Update/Redownload verloren - dann meldet dieser Waechter. Ohne Dachwerte
+    sind Speicher-3-Logik (Netzbezug/Ueberschuss) und alle Energie-Integrale blind;
+    seit 06.11. liefern die Dach-Helfer dann unavailable statt 0. Der 30-Min-Check
+    ist das Sicherheitsnetz fuer einen verpassten Zustandswechsel. Push auf notify.mobile_app_smartphone
+    im Standardkanal (soll klingeln), tag=waechter_dach_integration, alert_once=true;
+    Entwarnung raeumt Push und persistente Meldung weg. Steht in der Kernueberwachung
+    (binary_sensor.kernautomation_deaktiviert + kern-Variable). Angelegt 06.11.2026.'
+  triggers:
+  - entity_id: binary_sensor.dach_integration_ausgefallen
+    id: problem_erkannt
+    to: 'on'
+    trigger: state
+  - entity_id: binary_sensor.dach_integration_ausgefallen
+    from: 'on'
+    id: wieder_ok
+    to: 'off'
+    trigger: state
+  - id: periodischer_check
+    minutes: /30
+    trigger: time_pattern
+  conditions: []
+  actions:
+  - choose:
+    - alias: 'Entwarnung: Dachwerte kommen wieder'
+      conditions:
+      - condition: trigger
+        id: wieder_ok
+      sequence:
+      - action: persistent_notification.dismiss
+        data:
+          notification_id: waechter_dach_integration
+      - action: notify.mobile_app_smartphone
+        data:
+          data:
+            tag: waechter_dach_integration
+          message: clear_notification
+    - alias: 'Warnung: Dach-Integration liefert nicht'
+      conditions:
+      - condition: state
+        entity_id: binary_sensor.dach_integration_ausgefallen
+        state: 'on'
+      sequence:
+      - action: persistent_notification.create
+        data:
+          message: '{% set s = states.sensor.ampere_storagepro_grid_power %}{% if
+            s is none %}sensor.ampere_storagepro_grid_power existiert nicht.{% else
+            %}Grid Power steht seit {{ ((now() - s.last_changed).total_seconds() /
+            60) | round(0) | int }} Min. auf {{ s.state }} ({{ as_local(s.last_changed).strftime(''%d.%m.
+            %H:%M'') }}).{% endif %}
+
+
+            Speicher-3-Logik und Energiezaehler sind blind. Erste Pruefung: Einstellungen
+            - Geraete & Dienste - Ampere.StoragePro (Log). Nach HACS-Update/Redownload:
+            Patch in custom_components/ampere_modbus/sensor.py pruefen (EntityCategory
+            aus homeassistant.const importieren).'
+          notification_id: waechter_dach_integration
+          title: Dach-Integration ausgefallen
+      - action: notify.mobile_app_smartphone
+        data:
+          data:
+            alert_once: true
+            tag: waechter_dach_integration
+          message: '{% set s = states.sensor.ampere_storagepro_grid_power %}{% if
+            s is none %}Grid Power fehlt - ampere_modbus pruefen.{% else %}Grid Power
+            seit {{ ((now() - s.last_changed).total_seconds() / 60) | round(0) | int
+            }} Min. {{ s.state }} - ampere_modbus pruefen (Patch sensor.py?).{% endif
+            %}'
+          title: Dach-Integration ausgefallen
+  mode: single

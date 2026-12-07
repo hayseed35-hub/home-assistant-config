@@ -1,0 +1,14 @@
+{
+  "_hinweis": "Vorlage. Die echte Datei liegt PRIVAT außerhalb des Repos (z. B. /config/.repo_private/export.json).",
+  "config_dir": "/config",
+  "include_yaml_files": ["scripts.yaml", "scenes.yaml"],
+  "include_dashboards": ["dashboard_beispiel"],
+  "exclude_config_keys": ["shell_command"],
+  "exclude_automation_ids": ["automation_id_die_privat_bleibt"],
+  "exclude_helper_titles": ["Name eines Helfers, der privat bleibt"],
+  "replace": {
+    "notify.mobile_app_mein_echtes_geraet": "notify.mobile_app_smartphone"
+  },
+  "deny_words": ["Nachname", "Wohnort", "Hostname"],
+  "scan_allow": []
+}

@@ -1,0 +1,246 @@
+# Automatisch exportiert aus dem UI-Speicher von Home Assistant (.storage).
+# Nur zur Ansicht/Referenz – nicht direkt ladbar. Angelegt werden diese
+# Inhalte in HA über die Oberfläche.
+# Dashboard: Energieportal (url_path: dashboard-solar)
+views:
+  - type: sections
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Energie
+            heading_style: title
+            grid_options:
+              columns: 3
+              rows: auto
+          - type: "custom:power-flow-card-plus"
+            title: Live-Energiefluss
+            entities:
+              grid:
+                entity: sensor.ampere_storagepro_grid_power
+                name: Stromnetz
+                invert_state: false
+              solar:
+                entity: sensor.dachanlage_pv_leistung
+                name: Dachanlage
+              battery:
+                entity: sensor.ampere_storagepro_battery_power
+                state_of_charge: sensor.ampere_storagepro_battery_percent
+                name: Dachspeicher
+                color_icon: true
+                invert_state: false
+              home:
+                entity: sensor.hausverbrauch_gesamt
+                name: Hausverbrauch
+                color_icon: true
+                show_state: true
+              individual:
+                - entity: sensor.turm_einspeiseleistung
+                  name: Turm
+                  icon: "mdi:solar-panel"
+                  color_icon: true
+                  display_zero: true
+                  secondary_info:
+                    entity: sensor.turm_battery_state_of_charge
+                    unit_of_measurement: "%"
+                  inverted_animation: true
+                - entity: sensor.speicher_3_einspeiseleistung
+                  name: Speicher 3
+                  icon: "mdi:battery-medium"
+                  color_icon: true
+                  display_zero: true
+                  secondary_info:
+                    entity: sensor.speicher_3_battery_state_of_charge
+                    unit_of_measurement: "%"
+                  inverted_animation: true
+                - entity: sensor.keller_shellyplugsg3_warmwasser_leistung
+                  name: Warmwasser
+                  icon: "mdi:water-boiler"
+                  color_icon: true
+                  display_zero: true
+            display_zero_lines:
+              mode: grey_out
+            clickable_entities: true
+            use_new_flow_rate_model: true
+          - type: vertical-stack
+            cards:
+              - type: heading
+                heading: "3. Warmwasser (Kreis 1)"
+                heading_style: subtitle
+              - type: entities
+                show_header_toggle: false
+                entities:
+                  - entity: sensor.keller_shellyplugsg3_warmwasser_leistung
+                    name: Leistung jetzt
+                  - entity: sensor.solarspeicher_keller_keller_shellyplugs_g3_warmwasser_warmwasser_verbrauch_taeglich
+                    name: Verbrauch heute
+          - type: entities
+            title: "Warmwasser – letzte 3 Tage"
+            show_header_toggle: false
+            entities:
+              - entity: sensor.warmwasser_gestern
+                name: Gestern
+              - entity: sensor.warmwasser_vorgestern
+                name: Vorgestern
+              - entity: sensor.warmwasser_vor_3_tagen
+                name: Vor 3 Tagen
+          - type: history-graph
+            title: Warmwasser Verbrauch Keller (24h)
+            hours_to_show: 24
+            entities:
+              - entity: sensor.keller_shellyplugsg3_warmwasser_leistung
+                name: Warmwasser Boiler (Watt)
+          - type: vertical-stack
+            title: "Energie- & Akkuverlauf (24h)"
+            cards:
+              - type: history-graph
+                title: "Solarerzeugung & Netzfluss"
+                hours_to_show: 24
+                entities:
+                  - entity: sensor.dachanlage_pv_leistung
+                    name: Dach PV Erzeugung
+                  - entity: sensor.ampere_storagepro_grid_power
+                    name: "Netz (Negativ = Einspeisung)"
+              - type: history-graph
+                title: Speicher Lade- / Entladeleistungen (Watt)
+                hours_to_show: 24
+                entities:
+                  - entity: sensor.ampere_storagepro_battery_power
+                    name: Dachspeicher (W)
+                  - entity: sensor.turm_speicher_leistung
+                    name: Turm Live (W)
+                  - entity: sensor.1_stock_shellyplugsg3_speicher3_leistung
+                    name: Speicher 3 Live (W)
+      - type: grid
+        cards:
+          - type: vertical-stack
+            title: Batteriespeicher Übersicht
+            cards:
+              - type: horizontal-stack
+                cards:
+                  - type: gauge
+                    entity: sensor.ampere_storagepro_battery_percent
+                    name: Dachspeicher
+                    min: 0
+                    max: 100
+                    needle: true
+                    severity:
+                      green: 70
+                      yellow: 20
+                      red: 0
+                  - type: gauge
+                    entity: sensor.turm_battery_state_of_charge
+                    name: Turm (Phase A)
+                    min: 0
+                    max: 100
+                    needle: true
+                    severity:
+                      green: 70
+                      yellow: 20
+                      red: 0
+                  - type: gauge
+                    entity: sensor.speicher_3_battery_state_of_charge
+                    name: Speicher 3
+                    min: 0
+                    max: 100
+                    needle: true
+                    severity:
+                      green: 70
+                      yellow: 20
+                      red: 0
+          - type: vertical-stack
+            title: "Tageswerte & Steuerung"
+            cards:
+              - type: grid
+                columns: 2
+                square: false
+                cards:
+                  - type: tile
+                    entity: sensor.ampere_storagepro_daily_pv_generation
+                    name: Dach PV
+                    icon: "mdi:solar-power"
+                    color: amber
+                  - type: tile
+                    entity: sensor.turm_today_s_energy
+                    name: Turm PV
+                    icon: "mdi:solar-panel"
+                    color: amber
+                  - type: tile
+                    entity: sensor.speicher_3_battery_charge_energy_today
+                    name: Speicher 3
+                    icon: "mdi:battery-charging-high"
+                    color: green
+                  - type: tile
+                    entity: sensor.solarspeicher_keller_keller_shellyplugs_g3_warmwasser_warmwasser_verbrauch_taeglich
+                    name: Warmwasser (heute)
+                    icon: "mdi:water-boiler"
+                    color: purple
+                  - type: tile
+                    entity: sensor.netzbezug_verbrauch_taeglich
+                    name: Netzbezug (heute)
+                    icon: "mdi:transmission-tower-import"
+                    color: red
+                  - type: tile
+                    entity: sensor.netzeinspeisung_verbrauch_taeglich
+                    name: Einspeisung (heute)
+                    icon: "mdi:transmission-tower-export"
+                    color: cyan
+                  - type: tile
+                    entity: sensor.netzbezug_gestern
+                    name: Netzbezug (gestern)
+                    icon: "mdi:transmission-tower-import"
+                    color: red
+                  - type: tile
+                    entity: sensor.netzeinspeisung_gestern
+                    name: Einspeisung (gestern)
+                    icon: "mdi:transmission-tower-export"
+                    color: cyan
+              - type: entities
+                title: Steuerungs-Zentrale
+                show_header_toggle: false
+                entities:
+                  - type: section
+                    label: Turm (Garage-PV)
+                  - entity: automation.turm_eigenverbrauch_sicherheitsnetz
+                    name: Auto-Sicherheitsnetz
+                    icon: "mdi:robot"
+                  - entity: switch.turm_speicher
+                    name: Turm An/Aus
+                    icon: "mdi:power-socket-eu"
+                  - type: section
+                    label: Speicher 3 (Erdschoss)
+                  - entity: automation.solar_ueberschussladung_speicher_3
+                    name: Auto-Überschussladung
+                    icon: "mdi:robot"
+                  - entity: input_boolean.zwangsladung_speicher_3
+                    name: "⚡ Zwangsladung (Forced Charge)"
+                    icon: "mdi:flash"
+                  - entity: switch.1_stock_shellyplugsg3_speicher3
+                    name: Speicher 3 An/Aus
+                    icon: "mdi:power-socket-eu"
+                  - type: section
+                    label: Warmwasserspeicher (Keller)
+                  - entity: automation.solar_ueberschuss_warmwasser_keller
+                    name: "Zeitplan aktiv (aus = Handbetrieb)"
+                    icon: "mdi:robot"
+                  - entity: input_datetime.warmwasser_fenster_1_an
+                    name: Fenster 1 an um
+                  - entity: input_datetime.warmwasser_fenster_1_aus
+                    name: Fenster 1 aus um
+                  - entity: input_datetime.warmwasser_fenster_2_an
+                    name: Fenster 2 an um
+                  - entity: input_datetime.warmwasser_fenster_2_aus
+                    name: Fenster 2 aus um
+                  - entity: input_datetime.warmwasser_fenster_3_an
+                    name: Fenster 3 an um
+                  - entity: input_datetime.warmwasser_fenster_3_aus
+                    name: Fenster 3 aus um
+                  - entity: input_boolean.warmwasser_boost
+                    name: "🚀 Boost (Sofort-Heizen)"
+                    icon: "mdi:lightning-bolt-circle"
+                  - entity: switch.keller_shellyplugsg3_warmwasser
+                    name: Boiler heizt gerade
+                    icon: "mdi:water-boiler"
+                    type: simple-entity
+                    tap_action:
+                      action: none

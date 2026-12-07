@@ -1,0 +1,44 @@
+# Automatisch exportiert aus dem UI-Speicher von Home Assistant (.storage).
+# Nur zur Ansicht/Referenz – nicht direkt ladbar. Angelegt werden diese
+# Inhalte in HA über die Oberfläche.
+input_datetime:
+  - id: anzuchtlampe_an
+    name: Anzuchtlampe an
+    icon: "mdi:weather-sunset-up"
+    has_date: false
+    has_time: true
+  - id: anzuchtlampe_aus
+    name: Anzuchtlampe aus
+    icon: "mdi:weather-night"
+    has_date: false
+    has_time: true
+  - id: warmwasser_fenster_1_an
+    name: Warmwasser Zeitfenster 1 an
+    icon: "mdi:water-boiler"
+    has_date: false
+    has_time: true
+  - id: warmwasser_fenster_1_aus
+    name: Warmwasser Zeitfenster 1 aus
+    icon: "mdi:water-boiler-off"
+    has_date: false
+    has_time: true
+  - id: warmwasser_fenster_2_an
+    name: Warmwasser Zeitfenster 2 an
+    icon: "mdi:water-boiler"
+    has_date: false
+    has_time: true
+  - id: warmwasser_fenster_2_aus
+    name: Warmwasser Zeitfenster 2 aus
+    icon: "mdi:water-boiler-off"
+    has_date: false
+    has_time: true
+  - id: warmwasser_fenster_3_an
+    name: Warmwasser Zeitfenster 3 an
+    icon: "mdi:water-boiler"
+    has_date: false
+    has_time: true
+  - id: warmwasser_fenster_3_aus
+    name: Warmwasser Zeitfenster 3 aus
+    icon: "mdi:water-boiler-off"
+    has_date: false
+    has_time: true

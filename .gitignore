@@ -1,0 +1,30 @@
+# Whitelist-Prinzip: erst ALLES ignorieren, dann gezielt freigeben.
+# Eine neue Datei landet damit nie versehentlich im Repo.
+/*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/config/
+!/ui-export/
+!/docs/
+!/screenshots/
+!/tools/
+
+# Zweite Sicherung: auch innerhalb freigegebener Ordner niemals
+secrets.yaml
+.storage/
+*.db
+*.db-shm
+*.db-wal
+*.log
+*.log.*
+*.tar
+*.pem
+*.key
+deploy_key*
+export.json
+.cloud/
+.ssh/
+known_devices.yaml
+.HA_VERSION
+__pycache__/

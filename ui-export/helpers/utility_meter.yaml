@@ -1,0 +1,123 @@
+# Automatisch exportiert aus dem UI-Speicher von Home Assistant (.storage).
+# Nur zur Ansicht/Referenz – nicht direkt ladbar. Angelegt werden diese
+# Inhalte in HA über die Oberfläche.
+utility_meter:
+  - name: Anzuchtlampe Verbrauch monatlich
+    always_available: true
+    cycle: monthly
+    delta_values: false
+    net_consumption: false
+    offset: 0.0
+    periodically_resetting: true
+    source: sensor.anzuchtlampe_summe_verbraucht
+    tariffs: []
+  - name: Einspeisung Nacht
+    always_available: false
+    cycle: daily
+    delta_values: false
+    net_consumption: false
+    offset: 0.0
+    periodically_resetting: true
+    source: sensor.netzeinspeisung_gesamt
+    tariffs:
+      - nacht
+      - tag
+  - name: GrowBox Verbrauch Taeglich
+    always_available: false
+    cycle: daily
+    delta_values: false
+    net_consumption: false
+    offset: 0.0
+    periodically_resetting: true
+    source: sensor.box_summe_verbraucht
+    tariffs: []
+  - name: GrowZelt Gesamt seit Messbeginn
+    always_available: false
+    cycle: none
+    delta_values: false
+    net_consumption: false
+    offset: 0.0
+    periodically_resetting: true
+    source: sensor.box_summe_verbraucht
+    tariffs: []
+  - name: GrowZelt Verbrauch monatlich
+    always_available: true
+    cycle: monthly
+    delta_values: false
+    net_consumption: false
+    offset: 0.0
+    periodically_resetting: true
+    source: sensor.box_summe_verbraucht
+    tariffs: []
+  - name: Hausverbrauch Negativ Seit Mitternacht
+    always_available: false
+    cycle: daily
+    delta_values: false
+    net_consumption: false
+    offset: 0.0
+    periodically_resetting: true
+    source: sensor.hausverbrauch_energie_negativ
+    tariffs: []
+  - name: Hausverbrauch Positiv Seit Mitternacht
+    always_available: false
+    cycle: daily
+    delta_values: false
+    net_consumption: false
+    offset: 0.0
+    periodically_resetting: true
+    source: sensor.hausverbrauch_energie_positiv
+    tariffs: []
+  - name: Netzbezug Seit Mitternacht
+    always_available: false
+    cycle: daily
+    delta_values: false
+    net_consumption: false
+    offset: 0.0
+    periodically_resetting: true
+    source: sensor.netzbezug_gesamt
+    tariffs: []
+  - name: Netzbezug Verbrauch Taeglich
+    always_available: false
+    cycle: none
+    delta_values: false
+    net_consumption: false
+    offset: 0.0
+    periodically_resetting: true
+    source: sensor.netzbezug_gesamt
+    tariffs: []
+  - name: Netzeinspeisung Seit Mitternacht
+    always_available: false
+    cycle: daily
+    delta_values: false
+    net_consumption: false
+    offset: 0.0
+    periodically_resetting: true
+    source: sensor.netzeinspeisung_gesamt
+    tariffs: []
+  - name: Netzeinspeisung Verbrauch Taeglich
+    always_available: false
+    cycle: none
+    delta_values: false
+    net_consumption: false
+    offset: 0.0
+    periodically_resetting: true
+    source: sensor.netzeinspeisung_gesamt
+    tariffs: []
+  - name: Strommesser II Verbrauch Seit Reset
+    always_available: false
+    cycle: none
+    delta_values: false
+    net_consumption: false
+    offset: 0.0
+    periodically_resetting: true
+    source: sensor.strommesser_ii_summe_verbraucht
+    tariffs: []
+  - name: Warmwasser Verbrauch Taeglich
+    always_available: false
+    cycle: none
+    delta_values: false
+    net_consumption: false
+    offset: 0.0
+    periodically_resetting: true
+    source: sensor.1_stock_shellyplugsg3_turm_energie
+    tariffs: []
